@@ -24,7 +24,12 @@ export async function pingRelayer(): Promise<RelayerStatus> {
 }
 
 export interface DripStatus {
+  /** The tap answered at all. */
+  reachable: boolean;
+  /** It can pay at least one claim right now. */
   ok: boolean;
+  /** Its own balance is running low. */
+  low?: boolean;
   /** Claims served today and the daily cap. */
   today?: number;
   cap?: number;
@@ -34,10 +39,10 @@ export interface DripStatus {
 export async function dripHealth(): Promise<DripStatus> {
   try {
     const res = await fetch(`${DRIP_URL}/health`, { signal: AbortSignal.timeout(10_000) });
-    const b = (await res.json()) as { ok?: boolean; today?: number; cap?: number; perClaim?: string };
-    return { ok: res.ok && !!b.ok, today: b.today, cap: b.cap, perClaim: b.perClaim };
+    const b = (await res.json()) as { ok?: boolean; low?: boolean; today?: number; cap?: number; perClaim?: string };
+    return { reachable: true, ok: res.ok && !!b.ok, low: b.low, today: b.today, cap: b.cap, perClaim: b.perClaim };
   } catch {
-    return { ok: false };
+    return { reachable: false, ok: false };
   }
 }
 

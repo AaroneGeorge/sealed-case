@@ -1144,24 +1144,6 @@ b {
   background: rgba(246, 196, 69, 0.07);
   border-bottom: 1px solid rgba(246, 196, 69, 0.25);
 }
-.instant-key {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 4px 8px;
-}
-.instant-key code {
-  color: var(--gold2);
-  word-break: break-all;
-  font-size: 12px;
-}
-.instant-key small {
-  flex-basis: 100%;
-  text-align: center;
-}
-
 /* ---------------------------------------------------------------- verify drawer */
 .drawer {
   max-height: min(58vh, 520px);
@@ -1308,4 +1290,98 @@ b {
   .drawer-note {
     display: none;
   }
+}
+
+/* ---------------------------------------------------------------- this browser stats */
+.bstats {
+  margin: 8px auto 0;
+  max-width: 460px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--muted);
+}
+.bstats-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bstats-head b {
+  color: var(--gold);
+  font-size: 15px;
+}
+.bstats-tag {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.bstats-scale {
+  position: relative;
+  height: 34px;
+  margin: 8px 0 2px;
+}
+.bstats-track,
+.bstats-you {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  height: 8px;
+  border-radius: 4px;
+}
+.bstats-track {
+  right: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+.bstats-you {
+  background: var(--gold);
+}
+.bstats-ref {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.bstats-ref span {
+  position: absolute;
+  top: 17px;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--muted);
+  transform: translateX(-50%);
+}
+/* 51.66 and 55.13 sit close: label the first to its left and the second to its right */
+.bstats-ref-0 span {
+  transform: translateX(-100%);
+}
+.bstats-ref-1 span {
+  transform: translateX(0);
+}
+.bstats-last {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.bstats-last li {
+  flex: 1;
+  text-align: center;
+  padding: 2px 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-weight: 600;
+}
+.bstats-last small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 10px;
 }

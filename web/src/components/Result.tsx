@@ -1,5 +1,5 @@
 // Payout, then every case opens for everyone, the banker's hand, one verdict line per offer.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Phase } from "../chain/contract";
 import { LIE_FEE_PCT } from "../config";
 import { KEEP_CASE, bankerHand, basisOf, fmt, maskToCases, verdictLines } from "../game/logic";
@@ -9,7 +9,7 @@ import { Case, CaseGrid } from "./Cases";
 
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7];
 
-export function Result({ g }: { g: GameApi }) {
+export function Result({ g, stats }: { g: GameApi; stats?: ReactNode }) {
   const d = g.data!;
   const { view } = d;
   const p = g.priv;
@@ -96,6 +96,7 @@ export function Result({ g }: { g: GameApi }) {
               />
             ))}
           </CaseGrid>
+          {stats}
         </div>
 
         <div className="result-right">

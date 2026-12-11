@@ -74,7 +74,7 @@ function v1(i: VerifyInput): VerifyRow {
 }
 
 function v2(i: VerifyInput): VerifyRow {
-  const base = { id: "V2", chip: 2, title: "Nobody could read a closed case" } as const;
+  const base = { id: "V2", chip: 2, title: "You could not read a closed case" } as const;
   const n = i.readings.length;
   if (n === 0)
     return {
@@ -90,11 +90,11 @@ function v2(i: VerifyInput): VerifyRow {
     state: yes ? "bad" : "ok",
     items: [
       { label: "Live readings during play", value: String(n) },
-      { label: "Said a closed case was readable", value: String(yes), ok: yes === 0 },
+      { label: "Said you could read it", value: String(yes), ok: yes === 0 },
     ],
     detail: yes
-      ? "The contract reported that a closed case could be read during play."
-      : "Each time, the contract answered that no closed case could be read, not even yours.",
+      ? "The contract reported that you could read your sealed case during play."
+      : "Each time, the contract answered that you could not read your sealed case.",
   };
 }
 

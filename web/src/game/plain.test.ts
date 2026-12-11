@@ -18,9 +18,16 @@ describe("plain words", () => {
   });
 
   it("explains each gas tap refusal and points to the wallet path", () => {
-    expect(dripRefusal(429, "this address already got gas")).toMatch(/already got its free gas/);
+    expect(dripRefusal(429, "this address already got gas today")).toMatch(/already got its free gas today/);
+    expect(dripRefusal(429, "this address already got gas today")).toMatch(
+      /Come back tomorrow, or play with your own wallet/,
+    );
+    expect(dripRefusal(503, "gas prices are too high right now")).toMatch(
+      /Gas prices on Sepolia are too high right now/,
+    );
+    expect(dripRefusal(503, "gas prices are too high right now")).toMatch(/own wallet/);
     expect(dripRefusal(429, "daily limit for your network reached")).toMatch(/3 times today/);
-    expect(dripRefusal(503)).toMatch(/used up/);
+    expect(dripRefusal(503, "today's gas budget is used up")).toMatch(/Today's free gas is used up/);
     expect(dripRefusal(0)).toMatch(/not reachable/);
     for (const s of [0, 400, 429, 502, 503]) expect(dripRefusal(s)).toMatch(/own wallet/);
   });

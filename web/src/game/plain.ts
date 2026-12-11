@@ -28,12 +28,16 @@ export function plainTxError(msg: string, code?: number): string {
 }
 
 const WALLET_INSTEAD = "Play with your own wallet instead (faucet links below).";
+const WALLET_LATER = "play with your own wallet (faucet links below).";
 
 /** Why the gas tap said no, from its HTTP status and error text (status 0: it could not be reached). */
 export function dripRefusal(status: number, error?: string): string {
-  if (status === 429 && /already/i.test(error ?? ""))
-    return `This browser's throwaway key already got its free gas once and has used it up. ${WALLET_INSTEAD}`;
+  const e = error ?? "";
+  if (status === 429 && /already/i.test(e))
+    return `This browser's throwaway key already got its free gas today. Come back tomorrow, or ${WALLET_LATER}`;
   if (status === 429) return `The free gas tap has served your network 3 times today. ${WALLET_INSTEAD}`;
+  if (status === 503 && /too high|price/i.test(e))
+    return `Gas prices on Sepolia are too high right now for free gas. Try again later, or ${WALLET_LATER}`;
   if (status === 503) return `Today's free gas is used up. ${WALLET_INSTEAD}`;
   if (status === 0) return `The free gas tap is not reachable right now. ${WALLET_INSTEAD}`;
   return `The free gas tap could not send gas right now. ${WALLET_INSTEAD}`;

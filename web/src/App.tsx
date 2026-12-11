@@ -25,6 +25,8 @@ import {
 } from "./game/logic";
 import { useGame } from "./game/useGame";
 import { verifyRows } from "./game/verify";
+import { addResult, browserStats, parseResults, type BrowserResult } from "./game/stats";
+import { BrowserStatsPanel } from "./components/Stats";
 import { plainTxError } from "./game/plain";
 import { Chips, PrizeColumn } from "./components/bits";
 import { InstantBar } from "./components/InstantBar";
@@ -39,6 +41,8 @@ export interface GasState {
   error?: string;
 }
 
+const RESULTS_KEY = "sealedcase:results";
+
 export default function App() {
   // Instant mode comes back after a reload (same throwaway key); otherwise wait for the wallet.
   const [signer, setSigner] = useState<GameSigner | null>(() => (savedMode() === "burner" ? instantSigner() : null));
@@ -46,6 +50,7 @@ export default function App() {
   const [pendingStart, setPendingStart] = useState(false);
   const [drip, setDrip] = useState<DripStatus | null>(null);
   const [drawer, setDrawer] = useState<number | null>(null);
+  const [results, setResults] = useState<BrowserResult[]>(() => parseResults(localStorage.getItem(RESULTS_KEY)));
   const [connectError, setConnectError] = useState<string | null>(null);
   const [wrongChain, setWrongChain] = useState(false);
   const [budget, setBudget] = useState<bigint | null>(null);
@@ -190,6 +195,24 @@ export default function App() {
       kept: d?.view.kept ?? 0,
     });
   }, [d, g.readings, g.audit, g.priv]);
+  // "This browser" stats: record each audited game once (an abandoned game counts as 0).
+  useEffect(() => {
+    if (!d || !g.audit || !d.events.audited) return;
+    const r: BrowserResult = {
+      id: d.id.toString(),
+      paid: (d.view.forfeited ? 0n : g.audit.paid).toString(),
+      forfeited: d.view.forfeited,
+      at: Date.now(),
+    };
+    setResults((list) => {
+      if (list.some((x) => x.id === r.id)) return list;
+      const next = addResult(list, r);
+      localStorage.setItem(RESULTS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, [d, g.audit]);
+  const stats = useMemo(() => browserStats(results), [results]);
+
   const struck = useMemo(() => {
     if (g.audit && g.screen === "result") return struckPrizes(g.audit.values);
     return struckPrizes([...g.priv.shown].map((c) => g.priv.seen.get(c)!).filter((v) => v !== undefined));
@@ -261,7 +284,7 @@ export default function App() {
           )}
           {g.screen === "sealing" && <Sealing g={g} />}
           {g.screen === "play" && d && <Play g={g} />}
-          {g.screen === "result" && d && <Result g={g} />}
+          {g.screen === "result" && d && <Result g={g} stats={<BrowserStatsPanel s={stats} />} />}
         </div>
         <PrizeColumn side="high" struck={struck} />
       </main>

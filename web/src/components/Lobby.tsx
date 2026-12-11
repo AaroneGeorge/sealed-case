@@ -148,10 +148,12 @@ export function Lobby(p: Props) {
             {drip === null ? (
               "checking..."
             ) : drip.ok ? (
-              <span className="ok">
-                online
+              <span className={drip.low ? "warn" : "ok"}>
+                {drip.low ? "running low" : "online"}
                 {drip.today !== undefined && drip.cap ? ` (${drip.cap - drip.today} of ${drip.cap} left today)` : ""}
               </span>
+            ) : drip.reachable ? (
+              <span className="warn">empty for now: use a wallet</span>
             ) : (
               <span className="warn">not answering: use a wallet</span>
             )}

@@ -133,17 +133,17 @@ export function chipSealedBefore(dealtBlock?: bigint, pickBlock?: bigint, sealed
     : { state: "bad", title, detail: `Sealed in block ${dealtBlock}, but your pick is in block ${pickBlock}.` };
 }
 
-/** Chip 2: every live reading of keptReadable() during play said "no one can open a closed case, not even you". */
+/** Chip 2: every live reading of keptReadable() during play said the player could not read their sealed case. */
 export function chipStayedSealed(readings: readonly boolean[]): Chip {
   const title = "Your case stayed sealed";
   if (readings.length === 0) return { state: "pending", title, detail: "Read live from the contract during play." };
   if (readings.some(Boolean))
-    return { state: "bad", title, detail: "The contract reported that a closed case could be read during play." };
+    return { state: "bad", title, detail: "The contract reported that you could read your sealed case during play." };
   const n = readings.length;
   return {
     state: "ok",
     title,
-    detail: `Asked the contract ${n} time${n === 1 ? "" : "s"} during play: no closed case could be read, not even yours.`,
+    detail: `Asked the contract ${n} time${n === 1 ? "" : "s"} during play: you could not read your sealed case.`,
   };
 }
 

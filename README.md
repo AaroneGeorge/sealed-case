@@ -261,8 +261,10 @@ Hardhat in FHEVM mock mode: `npm test` (about 2 minutes).
 | Tier 2: uniformity | 500 deals: position of the 250 prize chi-square 4.32, of the 0.01 prize 10.05 (7 degrees of freedom; the p = 0.001 cut-off 24.32) |
 | Tier 2: HCU guard | measured per transaction: `start` 6.11M HCU (30.5 % of 20M), depth 1.33M (26.6 % of 5M); `pickAndOpen` 2.53M / depth 1.62M (32.4 %); `open` 2.36M and 2.20M; `keepCase` with fee and transfer 1.67M. The test fails above 50 % of either limit |
 
-32 contract tests (`test/SealedCase.ts`, `test/Tier2.ts`) plus the smoke test, and 10 frontend unit tests (`cd web && npm test`:
-chip states, the banker's read, verdict lines, amounts).
+32 contract tests (`test/SealedCase.ts`, `test/Tier2.ts`) plus the smoke test, and 26 frontend unit tests (`cd web && npm test`):
+the four chips' states, the banker's read, verdict lines and amounts (12); the Verify drawer's seven check rows, green,
+pending and red (6); plain error wording for the decryption network, the wallet and the gas tap (3); the "this browser"
+stats (5).
 
 ### Security tools
 
