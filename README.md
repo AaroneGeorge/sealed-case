@@ -6,9 +6,11 @@ bluffs, and nobody, not us and not the chain, can see what he saw.**
 Deal or No Deal on Sepolia, built on Zama's FHEVM: the banker computes his offer from your still-encrypted case.
 Free to play; prizes are paid in confidential cUSDT (Zama's official Sepolia cUSDTMock).
 
-- Play: _hosted URL to be added_ (static build in `web/`)
+- Play: _hosted URL to be added_ (static build in `web/`; run it locally with the steps at the end)
 - Contract: [`0x7A771820C3916F0945Be26847f69ed48e7EdB56A`](https://sepolia.etherscan.io/address/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) on Sepolia, source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) (full match)
 - Zama Developer Program, Season 5: Confidential Gaming
+
+![Result screen: every case open, the banker's hand per round, four green checks](web/screenshots/result.png)
 
 ## Rules in one minute
 
@@ -63,7 +65,8 @@ scripts/
   play-sepolia.ts      a full game on Sepolia with real decryptions and the audit; asserts the start() gas bound
   smoke-sepolia.ts     the hour-1 measurements (docs/SMOKE.md)
   ev.py                exact enumeration of the strategy values above
-web/                   Vite + React frontend (static build)
+web/                   Vite + React frontend (static build): src/game (flow, resume, chip logic), src/chain (wallet, contract, Zama SDK)
+drip/                  optional gas drip for wallet-free play (rate limited; key from the environment)
 test/                  Hardhat tests in FHEVM mock mode
 ```
 
@@ -236,6 +239,19 @@ Hardhat in FHEVM mock mode: `npm test` (about 2 minutes).
 | Audit | a correct proof fills the audit and recomputes every offer; wrong values, reordered handles, another game's proof and a second call all revert |
 | Events | no log of a full game carries a prize, an offer or a payout in clear |
 | Funds | `start` reverts below 250 of budget; a stranger can fund; budget after audit = funded - paid; a forfeit releases at once and its 11-value audit works; `expire` only after 24 h |
+| Tier 2: uniformity | 500 deals: position of the 250 prize chi-square 4.32, of the 0.01 prize 10.05 (7 degrees of freedom; the p = 0.001 cut-off 24.32) |
+| Tier 2: HCU guard | measured per transaction: `start` 6.11M HCU (30.5 % of 20M), depth 1.33M (26.6 % of 5M); `pickAndOpen` 2.53M / depth 1.62M (32.4 %); `open` 2.36M and 2.20M; `keepCase` with fee and transfer 1.67M. The test fails above 50 % of either limit |
+
+32 contract tests (`test/SealedCase.ts`, `test/Tier2.ts`) plus the smoke test, and 10 frontend unit tests (`cd web && npm test`:
+chip states, the banker's read, verdict lines, amounts).
+
+### Security tools
+
+Slither 0.11.6 (`slither . --exclude-dependencies`): no high or medium findings. Its reentrancy notes all point at
+calls into Zama's fixed system contracts (access-control list, executor, decryption verifier) or the immutable
+token/wrapper, none of which calls back; the rest are zero-initialised locals, the ignored handle returned by
+`FHE.allow*`, and the 24 h `expire` timestamp check. Semgrep 1.185 with 43 Solidity rules: 0 findings. No fuzzing
+properties yet.
 
 ## Versions (pinned exactly)
 
@@ -253,6 +269,7 @@ npm test                                   # mock mode
 PRIVATE_KEY=... npx hardhat run --network sepolia scripts/play-sepolia.ts   # a real game on Sepolia
 PRIVATE_KEY=... npx hardhat run --network sepolia scripts/deploy.ts         # your own table
 python3 scripts/ev.py                      # strategy values
+cd web && npm ci && npm run build && npx vite preview   # the frontend (static build in web/dist)
 ```
 
 Started from Zama's `fhevm-hardhat-template`. License: BSD-3-Clause-Clear.
