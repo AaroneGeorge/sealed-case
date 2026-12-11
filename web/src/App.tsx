@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { readBudget } from "./chain/contract";
-import { pingRelayer, type RelayerStatus } from "./chain/fhe";
 import {
+  chooseWallet,
   connectInjected,
   hasInjectedWallet,
   injectedChainId,
   injectedProvider,
+  instantSigner,
   reconnectInjected,
+  savedMode,
   type GameSigner,
 } from "./chain/signer";
+import { DripRefused, dripHealth, ensureGas, pingRelayer, type DripStatus, type RelayerStatus } from "./chain/status";
 import { CHAIN_ID, GAME_ADDRESS, LOW_BUDGET, addressUrl } from "./config";
 import {
   chipCheckedOnChain,
@@ -21,27 +24,45 @@ import {
   struckPrizes,
 } from "./game/logic";
 import { useGame } from "./game/useGame";
+import { verifyRows } from "./game/verify";
+import { plainTxError } from "./game/plain";
 import { Chips, PrizeColumn } from "./components/bits";
+import { InstantBar } from "./components/InstantBar";
+import { VerifyDrawer } from "./components/Verify";
 import { Lobby } from "./components/Lobby";
 import { Result } from "./components/Result";
 import { Play, Sealing } from "./components/Stage";
 
+export interface GasState {
+  working: boolean;
+  line?: string;
+  error?: string;
+}
+
 export default function App() {
-  const [signer, setSigner] = useState<GameSigner | null>(null);
+  // Instant mode comes back after a reload (same throwaway key); otherwise wait for the wallet.
+  const [signer, setSigner] = useState<GameSigner | null>(() => (savedMode() === "burner" ? instantSigner() : null));
+  const [gas, setGas] = useState<GasState>({ working: false });
+  const [pendingStart, setPendingStart] = useState(false);
+  const [drip, setDrip] = useState<DripStatus | null>(null);
+  const [drawer, setDrawer] = useState<number | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [wrongChain, setWrongChain] = useState(false);
   const [budget, setBudget] = useState<bigint | null>(null);
   const [relayer, setRelayer] = useState<RelayerStatus | null>(null);
   const g = useGame(signer);
 
-  // Silent reconnect, and follow the wallet's account and network.
+  // Silent reconnect, and follow the wallet's account and network (wallet mode only).
   useEffect(() => {
-    void reconnectInjected()
-      .then(setSigner)
-      .catch(() => {});
+    if (savedMode() === "wallet")
+      void reconnectInjected()
+        .then(setSigner)
+        .catch(() => {});
     const eth = injectedProvider();
     if (!eth?.on) return;
-    const onAccounts = () => void reconnectInjected().then(setSigner);
+    const onAccounts = () => {
+      if (savedMode() === "wallet") void reconnectInjected().then(setSigner);
+    };
     const onChain = (id: unknown) => setWrongChain(parseInt(String(id), 16) !== CHAIN_ID);
     eth.on("accountsChanged", onAccounts);
     eth.on("chainChanged", onChain);
@@ -58,13 +79,64 @@ export default function App() {
 
   const connect = useCallback(async () => {
     setConnectError(null);
+    setGas({ working: false });
     try {
-      setSigner(await connectInjected());
+      const s = await connectInjected();
+      chooseWallet();
+      setSigner(s);
       setWrongChain(false);
     } catch (e) {
-      setConnectError((e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message);
+      const err = e as { shortMessage?: string; message?: string; code?: number };
+      setConnectError(plainTxError(err.shortMessage ?? err.message ?? String(e), err.code));
     }
   }, []);
+
+  /** Starts a game; a throwaway key first makes sure it holds enough free test gas. */
+  const startGame = useCallback(async () => {
+    if (!signer) return;
+    if (signer.kind === "burner") {
+      setGas({ working: true, line: "Checking your test gas…" });
+      try {
+        await ensureGas(signer.address, (line) => setGas({ working: true, line }));
+        setGas({ working: false });
+      } catch (e) {
+        setGas({
+          working: false,
+          error:
+            e instanceof DripRefused
+              ? e.message
+              : "Could not check this key's test gas; the network did not answer. Try again in a moment.",
+        });
+        return;
+      }
+    }
+    await g.actions.play();
+  }, [signer, g.actions]);
+
+  const playInstantly = useCallback(() => {
+    setConnectError(null);
+    setGas({ working: false });
+    setSigner(instantSigner());
+    setPendingStart(true);
+  }, []);
+
+  // "Play instantly" starts the game once the new signer's resume check has run (an unfinished game wins).
+  useEffect(() => {
+    if (!pendingStart || signer?.kind !== "burner" || g.resuming) return;
+    const t = setTimeout(() => {
+      setPendingStart(false);
+      if (g.screen === "lobby" && !g.busy) void startGame();
+    }, 300);
+    return () => clearTimeout(t);
+  }, [pendingStart, signer, g.resuming, g.screen, g.busy, startGame]);
+
+  const switchToWallet = useCallback(() => {
+    chooseWallet();
+    setSigner(null);
+    setPendingStart(false);
+    setGas({ working: false });
+    void connect();
+  }, [connect]);
 
   // Table budget (lobby and after each game) and the relayer ping (every minute).
   useEffect(() => {
@@ -74,7 +146,10 @@ export default function App() {
         .catch(() => {});
   }, [g.screen]);
   useEffect(() => {
-    const ping = () => void pingRelayer().then(setRelayer);
+    const ping = () => {
+      void pingRelayer().then(setRelayer);
+      void dripHealth().then(setDrip);
+    };
     ping();
     const t = setInterval(ping, 60_000);
     return () => clearInterval(t);
@@ -99,6 +174,22 @@ export default function App() {
     ],
     [d, g.readings, g.audit, g.priv],
   );
+  const rows = useMemo(() => {
+    const pick = d?.events.opened.find((o) => o.round === 1);
+    return verifyRows({
+      dealt: d?.events.dealt,
+      pick: pick && { block: pick.block, tx: pick.tx },
+      sealedMatch: dealtMatches(d?.events.dealt, d?.handles),
+      readings: g.readings,
+      audit: g.audit,
+      seen: g.priv.seen,
+      offers: g.priv.offers,
+      settled: d?.events.settled,
+      basisOk: basisMatches(d?.events.settled?.basis, d?.view.endRound ?? 0, d?.view.kept ?? 0, d?.handles),
+      paid: g.priv.paid,
+      kept: d?.view.kept ?? 0,
+    });
+  }, [d, g.readings, g.audit, g.priv]);
   const struck = useMemo(() => {
     if (g.audit && g.screen === "result") return struckPrizes(g.audit.values);
     return struckPrizes([...g.priv.shown].map((c) => g.priv.seen.get(c)!).filter((v) => v !== undefined));
@@ -129,6 +220,7 @@ export default function App() {
         </div>
       </header>
 
+      {signer?.kind === "burner" && <InstantBar signer={signer} onUseWallet={switchToWallet} />}
       {relayer && !relayer.ok && (
         <div className="banner banner-warn">
           Zama&apos;s decryption network is not answering right now. Your game is safe on chain; decrypts work again
@@ -155,12 +247,16 @@ export default function App() {
           {g.screen === "lobby" && (
             <Lobby
               g={g}
-              connected={!!signer}
+              signer={signer}
               hasWallet={hasInjectedWallet()}
               onConnect={connect}
+              onInstant={playInstantly}
+              onPlay={startGame}
+              gas={gas}
               connectError={connectError}
               budget={budget}
               relayer={relayer}
+              drip={drip}
             />
           )}
           {g.screen === "sealing" && <Sealing g={g} />}
@@ -171,7 +267,10 @@ export default function App() {
       </main>
 
       <footer className="bottom">
-        <Chips chips={chips} />
+        {drawer !== null && (
+          <VerifyDrawer rows={rows} selected={drawer} onSelect={setDrawer} onClose={() => setDrawer(null)} />
+        )}
+        <Chips chips={chips} selected={drawer} onSelect={(i) => setDrawer(drawer === i ? null : i)} />
         <div className="foot">
           Sepolia ·{" "}
           <a href={addressUrl(GAME_ADDRESS)} target="_blank" rel="noreferrer">

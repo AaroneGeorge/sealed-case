@@ -1,6 +1,8 @@
 // The lobby: the hook, how a round works, the two numbers, and the judges' box.
 import { FAUCETS, GAME_ADDRESS, LOW_BUDGET, addressUrl } from "../config";
-import type { RelayerStatus } from "../chain/fhe";
+import type { GameSigner } from "../chain/signer";
+import type { DripStatus, RelayerStatus } from "../chain/status";
+import type { GasState } from "../App";
 import { fmt } from "../game/logic";
 import type { GameApi } from "../game/useGame";
 import { Spinner, TxStatus } from "./bits";
@@ -8,15 +10,35 @@ import { Case, CaseGrid } from "./Cases";
 
 interface Props {
   g: GameApi;
-  connected: boolean;
+  signer: GameSigner | null;
   hasWallet: boolean;
   onConnect: () => void;
+  onInstant: () => void;
+  onPlay: () => void;
+  gas: GasState;
   connectError: string | null;
   budget: bigint | null;
   relayer: RelayerStatus | null;
+  drip: DripStatus | null;
 }
 
-export function Lobby({ g, connected, hasWallet, onConnect, connectError, budget, relayer }: Props) {
+const Faucets = () => (
+  <>
+    {FAUCETS.map((f, i) => (
+      <span key={f.url}>
+        {i > 0 && " or "}
+        <a href={f.url} target="_blank" rel="noreferrer">
+          {f.name}
+        </a>
+      </span>
+    ))}
+  </>
+);
+
+export function Lobby(p: Props) {
+  const { g, signer, hasWallet, onConnect, onInstant, onPlay, gas, connectError, budget, relayer, drip } = p;
+  const connected = !!signer;
+  const waiting = g.resuming || gas.working;
   return (
     <section className="lobby">
       <div className="hero">
@@ -50,19 +72,24 @@ export function Lobby({ g, connected, hasWallet, onConnect, connectError, budget
         </p>
         <div className="actions">
           {connected ? (
-            <button className="btn btn-gold btn-xl" disabled={g.busy || g.resuming} onClick={g.actions.play}>
-              {g.resuming ? (
+            <button className="btn btn-gold btn-xl" disabled={g.busy || waiting} onClick={onPlay}>
+              {waiting ? (
                 <>
-                  <Spinner /> Looking for your game
+                  <Spinner /> {gas.working ? (gas.line ?? "Getting free test gas…") : "Looking for your game"}
                 </>
               ) : (
                 "Play"
               )}
             </button>
           ) : (
-            <button className="btn btn-gold btn-xl" onClick={onConnect} disabled={!hasWallet}>
-              Connect wallet
-            </button>
+            <>
+              <button className="btn btn-gold btn-xl" onClick={onInstant}>
+                Play instantly <small>(no wallet)</small>
+              </button>
+              <button className="btn btn-lg" onClick={onConnect} disabled={!hasWallet}>
+                Connect wallet
+              </button>
+            </>
           )}
           {connected && g.lastGameId !== null && !g.resuming && (
             <button className="btn" onClick={() => g.actions.showGame(g.lastGameId!)}>
@@ -70,29 +97,39 @@ export function Lobby({ g, connected, hasWallet, onConnect, connectError, budget
             </button>
           )}
         </div>
-        {!hasWallet && <p className="err">No browser wallet found. Install MetaMask, then reload this page.</p>}
+        {!hasWallet && !connected && (
+          <p className="muted-line">No browser wallet here? Play instantly: nothing to install.</p>
+        )}
+        {gas.error && (
+          <div className="err">
+            {gas.error}{" "}
+            {hasWallet && (
+              <button className="btn-link" onClick={onConnect}>
+                Connect wallet
+              </button>
+            )}
+            <div className="faucets">
+              Test ETH: <Faucets />
+            </div>
+          </div>
+        )}
         {connectError && <p className="err">{connectError}</p>}
         <TxStatus tx={g.tx?.state === "error" ? g.tx : null} />
       </div>
 
       <aside className="judges">
         <h3>For judges: 3 steps</h3>
-        <p className="free">Free to play: no stake, no token setup. Prizes are paid in confidential cUSDT on Sepolia.</p>
+        <p className="free">
+          Free to play: no stake, no token setup. Prizes are paid in confidential cUSDT on Sepolia.
+        </p>
         <ol>
           <li>
-            Get a little Sepolia ETH (a full game costs well under 0.001):{" "}
-            {FAUCETS.map((f, i) => (
-              <span key={f.url}>
-                {i > 0 && " or "}
-                <a href={f.url} target="_blank" rel="noreferrer">
-                  {f.name}
-                </a>
-              </span>
-            ))}
-            .
+            Press <b>Play instantly</b>: no wallet, no popups. A throwaway key in this browser gets free test gas.
           </li>
-          <li>Connect MetaMask. The page asks it to switch to Sepolia.</li>
-          <li>Press Play. About two minutes, 5 or 6 wallet clicks and one free signature.</li>
+          <li>
+            Or connect MetaMask with a little Sepolia ETH (a game costs well under 0.001): <Faucets />.
+          </li>
+          <li>About two minutes a game. Tap a chip at the bottom to see every check behind it.</li>
         </ol>
         <dl>
           <dt>Table budget</dt>
@@ -105,6 +142,19 @@ export function Lobby({ g, connected, hasWallet, onConnect, connectError, budget
             <a href={addressUrl(GAME_ADDRESS)} target="_blank" rel="noreferrer">
               {GAME_ADDRESS.slice(0, 10)}...{GAME_ADDRESS.slice(-6)} on Etherscan
             </a>
+          </dd>
+          <dt>Free test gas</dt>
+          <dd>
+            {drip === null ? (
+              "checking..."
+            ) : drip.ok ? (
+              <span className="ok">
+                online
+                {drip.today !== undefined && drip.cap ? ` (${drip.cap - drip.today} of ${drip.cap} left today)` : ""}
+              </span>
+            ) : (
+              <span className="warn">not answering: use a wallet</span>
+            )}
           </dd>
           <dt>Zama&apos;s decryption network</dt>
           <dd>

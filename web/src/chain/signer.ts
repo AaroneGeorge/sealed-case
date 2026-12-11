@@ -1,9 +1,18 @@
 // The one place that knows where signatures come from. Screens and game code only see a GameSigner.
-// Today: the injected wallet (MetaMask). A later "instant play" key (a viem local account kept in
-// localStorage, topped up by a gas drip) only needs another function returning a GameSigner.
-import { createWalletClient, custom, type Address, type EIP1193Provider, type WalletClient } from "viem";
+// Two kinds: the injected wallet (MetaMask), and "instant play": a throwaway key kept in this browser's
+// localStorage that signs transactions and the decryption permit locally, with no popups.
+import {
+  createWalletClient,
+  custom,
+  http,
+  type Address,
+  type EIP1193Provider,
+  type Hex,
+  type WalletClient,
+} from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
-import { CHAIN_ID, CHAIN_ID_HEX } from "../config";
+import { CHAIN_ID, CHAIN_ID_HEX, READ_RPC } from "../config";
 
 export interface GameSigner {
   kind: "injected" | "burner";
@@ -100,4 +109,47 @@ export async function injectedChainId(): Promise<number | null> {
   const eth = injectedProvider();
   if (!eth) return null;
   return parseInt((await eth.request({ method: "eth_chainId" })) as string, 16);
+}
+
+// ------------------------------------------------------------------ instant play (throwaway key)
+
+const BURNER_KEY = "sealedcase:burner";
+const MODE_KEY = "sealedcase:mode";
+export type SignerMode = "burner" | "wallet";
+
+function burnerSigner(key: Hex): GameSigner {
+  const account = privateKeyToAccount(key);
+  return {
+    kind: "burner",
+    address: account.address,
+    walletClient: createWalletClient({ account, chain: sepolia, transport: http(READ_RPC) }),
+    ensureChain: async () => {},
+  };
+}
+
+/** The throwaway key of this browser, or null if instant play was never used here. */
+export function burnerKey(): Hex | null {
+  const k = localStorage.getItem(BURNER_KEY);
+  return k && /^0x[0-9a-fA-F]{64}$/.test(k) ? (k as Hex) : null;
+}
+
+/** The instant-play signer: the stored throwaway key, or a new one. Remembers instant mode for reloads. */
+export function instantSigner(): GameSigner {
+  let key = burnerKey();
+  if (!key) {
+    key = generatePrivateKey();
+    localStorage.setItem(BURNER_KEY, key);
+  }
+  localStorage.setItem(MODE_KEY, "burner");
+  return burnerSigner(key);
+}
+
+/** The mode chosen last time in this browser (wallet by default). */
+export function savedMode(): SignerMode {
+  return localStorage.getItem(MODE_KEY) === "burner" && burnerKey() ? "burner" : "wallet";
+}
+
+/** Back to the wallet path. The throwaway key stays stored, so its prizes are not lost. */
+export function chooseWallet() {
+  localStorage.setItem(MODE_KEY, "wallet");
 }

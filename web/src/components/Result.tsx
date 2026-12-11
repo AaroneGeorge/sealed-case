@@ -132,28 +132,34 @@ export function Result({ g }: { g: GameApi }) {
                 <h3>The banker&apos;s hand</h3>
                 {view.forfeited && (
                   <div className="hand-row">
-                    <span>This game was abandoned, so the banker&apos;s offers were not recomputed. The board above is the audited one.</span>
-                  </div>
-                )}
-                {!view.forfeited && bankerHand(a, view.roundMask).map((r) => (
-                  <div key={r.round} className={`hand-row ${r.bluff ? "is-bluff" : "is-truth"}`}>
-                    <b>
-                      Round {r.round}: {r.bluff ? "BLUFF" : "truth"}
-                    </b>
                     <span>
-                      called {r.call}, offered {fmt(r.offer)} ({r.pct} % of the average {(r.average / 1e6).toFixed(2)})
+                      This game was abandoned, so the banker&apos;s offers were not recomputed. The board above is the
+                      audited one.
                     </span>
                   </div>
-                ))}
+                )}
+                {!view.forfeited &&
+                  bankerHand(a, view.roundMask).map((r) => (
+                    <div key={r.round} className={`hand-row ${r.bluff ? "is-bluff" : "is-truth"}`}>
+                      <b>
+                        Round {r.round}: {r.bluff ? "BLUFF" : "truth"}
+                      </b>
+                      <span>
+                        called {r.call}, offered {fmt(r.offer)} ({r.pct} % of the average {(r.average / 1e6).toFixed(2)}
+                        )
+                      </span>
+                    </div>
+                  ))}
               </div>
               {!view.forfeited && view.endRound !== 0 && (
                 <div className="verdicts">
                   <h3>Your calls</h3>
-                  {!view.forfeited && verdictLines(a, view.kept, view.endRound, view.roundMask).map((l) => (
-                    <div key={l} className={`verdict ${/: -/.test(l) ? "verdict-bad" : "verdict-good"}`}>
-                      {l}
-                    </div>
-                  ))}
+                  {!view.forfeited &&
+                    verdictLines(a, view.kept, view.endRound, view.roundMask).map((l) => (
+                      <div key={l} className={`verdict ${/: -/.test(l) ? "verdict-bad" : "verdict-good"}`}>
+                        {l}
+                      </div>
+                    ))}
                 </div>
               )}
             </div>

@@ -115,7 +115,11 @@ export function basisMatches(
 export function chipSealedBefore(dealtBlock?: bigint, pickBlock?: bigint, sealedMatch?: boolean): Chip {
   const title = "Sealed before you chose";
   if (sealedMatch === false)
-    return { state: "bad", title, detail: "The sealed cases announced at the shuffle differ from the ones in this game." };
+    return {
+      state: "bad",
+      title,
+      detail: "The sealed cases announced at the shuffle differ from the ones in this game.",
+    };
   if (dealtBlock === undefined)
     return { state: "pending", title, detail: "Waiting for the cases to be sealed on chain." };
   if (pickBlock === undefined)

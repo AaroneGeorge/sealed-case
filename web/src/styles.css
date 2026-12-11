@@ -953,10 +953,8 @@ b {
   text-overflow: ellipsis;
 }
 .chip-open {
-  border-radius: 14px;
-}
-.chip-open .chip-detail {
-  white-space: normal;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
 }
 
 /* ---------------------------------------------------------------- small screens */
@@ -1112,10 +1110,202 @@ b {
   .chip-detail {
     display: none;
   }
-  .chip-open .chip-detail {
-    display: block;
-  }
   .chips {
     gap: 4px;
+  }
+}
+
+/* ---------------------------------------------------------------- instant play */
+.btn-xl small {
+  font-family: var(--body);
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.muted-line {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0;
+}
+.faucets {
+  color: var(--muted);
+  margin-top: 2px;
+}
+.instant-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  padding: 5px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  background: rgba(246, 196, 69, 0.07);
+  border-bottom: 1px solid rgba(246, 196, 69, 0.25);
+}
+.instant-key {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 8px;
+}
+.instant-key code {
+  color: var(--gold2);
+  word-break: break-all;
+  font-size: 12px;
+}
+.instant-key small {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- verify drawer */
+.drawer {
+  max-height: min(58vh, 520px);
+  overflow: auto;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(10, 14, 36, 0.97);
+  animation: drawer-up 0.25s ease-out;
+}
+@keyframes drawer-up {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.drawer-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.drawer-head h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+.drawer-note {
+  color: var(--muted);
+  font-size: 12px;
+  flex: 1;
+}
+.drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.drawer-col {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.drawer-col-on {
+  border-color: rgba(246, 196, 69, 0.6);
+  background: rgba(246, 196, 69, 0.05);
+}
+.drawer-col h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.vrow {
+  border-left: 3px solid var(--muted);
+  padding: 4px 8px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.vrow-ok {
+  border-color: var(--green);
+}
+.vrow-bad {
+  border-color: var(--red);
+}
+.vrow-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.vrow-id {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--muted);
+}
+.vrow-mark {
+  margin-left: auto;
+}
+.vrow-ok .vrow-mark {
+  color: var(--green);
+}
+.vrow-bad .vrow-mark {
+  color: var(--red);
+}
+.vrow p {
+  margin: 2px 0;
+  color: var(--muted);
+}
+.vitems {
+  list-style: none;
+  margin: 3px 0;
+  padding: 0;
+}
+.vitems li {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.vitems li span {
+  color: var(--muted);
+}
+.vitems .vok b {
+  color: var(--green);
+}
+.vitems .vbad b {
+  color: var(--red);
+}
+.vitems-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+.vitems-board li {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 2px 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.vlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+@media (max-width: 900px) {
+  .drawer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .drawer {
+    max-height: 62vh;
+  }
+  .drawer-grid {
+    grid-template-columns: 1fr;
+  }
+  .drawer-note {
+    display: none;
   }
 }

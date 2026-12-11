@@ -25,10 +25,13 @@ import {
   type GameView,
   type Handles,
 } from "../chain/contract";
-import { decryptPrivate, decryptPublic, grantPermit, hasPermit } from "../chain/fhe";
 import type { GameSigner } from "../chain/signer";
 import { CUSDT_ADDRESS } from "../config";
 import { maskToCases, roundsPlayed, type AuditData } from "./logic";
+import { plainDecryptError, plainTxError } from "./plain";
+
+// The Zama SDK (and its WASM loaders) is the heavy part of the app: load it only once a player is connected.
+const fhe = () => import("../chain/fhe");
 
 export type Screen = "lobby" | "sealing" | "play" | "result";
 export type StepState = "todo" | "doing" | "done" | "error";
@@ -73,10 +76,12 @@ const emptyPrivate = (): PrivateValues => ({
 });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const lastKey = (a: string) => `sealedcase:last:${a.toLowerCase()}`;
-const errText = (e: unknown) =>
-  e instanceof TxError
-    ? e.message
-    : ((e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? String(e));
+const rawText = (e: unknown) =>
+  (e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error)?.message ?? String(e);
+/** Error text for a transaction step (TxError is already in plain words). */
+const txText = (e: unknown) => (e instanceof TxError ? e.message : plainTxError(rawText(e)));
+/** Error text for a decryption step. */
+const decryptText = (e: unknown) => (e instanceof TxError ? e.message : plainDecryptError(rawText(e)));
 
 export function useGame(signer: GameSigner | null) {
   const [screen, setScreen] = useState<Screen>("lobby");
@@ -179,14 +184,16 @@ export function useGame(signer: GameSigner | null) {
           : "Decrypting for your eyes only";
 
     if (!permitOk.current) {
-      permitOk.current = await hasPermit(s);
-      if (!permitOk.current && !opts.userClick) {
+      permitOk.current = await (await fhe()).hasPermit(s);
+      // A throwaway key signs the permit itself, with no popup, so it never needs the first click.
+      if (!permitOk.current && !opts.userClick && s.kind !== "burner") {
         setDecrypt({ state: "need-permit", label });
         return;
       }
     }
     setDecrypt({ state: "working", label });
     try {
+      const { decryptPrivate, grantPermit } = await fhe();
       if (!permitOk.current) {
         await grantPermit(s);
         permitOk.current = true;
@@ -216,12 +223,7 @@ export function useGame(signer: GameSigner | null) {
       }
     } catch (e) {
       setFlipping(false);
-      const msg = errText(e);
-      setDecrypt({
-        state: "error",
-        label,
-        error: /reject|denied|cancel/i.test(msg) ? "You cancelled the signature. Nothing was decrypted." : msg,
-      });
+      setDecrypt({ state: "error", label, error: decryptText(e) });
     }
   }, []);
 
@@ -231,6 +233,7 @@ export function useGame(signer: GameSigner | null) {
     const label = "Reading your cUSDT balance, for your eyes only";
     setBalanceLine({ state: "working", label });
     try {
+      const { decryptPrivate, grantPermit } = await fhe();
       if (!permitOk.current) {
         await grantPermit(s);
         permitOk.current = true;
@@ -240,7 +243,7 @@ export function useGame(signer: GameSigner | null) {
       updPriv((q) => ({ ...q, balance: r[h] as bigint }));
       setBalanceLine({ state: "ok", label });
     } catch (e) {
-      setBalanceLine({ state: "error", label, error: errText(e) });
+      setBalanceLine({ state: "error", label, error: decryptText(e) });
     }
   }, []);
 
@@ -260,7 +263,7 @@ export function useGame(signer: GameSigner | null) {
     setAuditSteps({ open: "doing", write: "todo" });
     try {
       const handles = await readAuditHandles(d.id);
-      const pub = await decryptPublic(s, handles);
+      const pub = await (await fhe()).decryptPublic(s, handles);
       setAuditSteps({ open: "done", write: "doing" });
       let hash: Hex | undefined;
       try {
@@ -281,7 +284,7 @@ export function useGame(signer: GameSigner | null) {
       setAuditSteps((x) => ({
         open: x.open === "doing" ? "error" : x.open,
         write: x.write === "doing" ? "error" : x.write,
-        error: errText(e),
+        error: decryptText(e),
         hash: x.hash,
       }));
     } finally {
@@ -305,7 +308,7 @@ export function useGame(signer: GameSigner | null) {
         setTx({ label, state: "done", hash: rc.transactionHash });
         return rc;
       } catch (e) {
-        setTx({ label, state: "error", hash: e instanceof TxError ? e.hash : undefined, error: errText(e) });
+        setTx({ label, state: "error", hash: e instanceof TxError ? e.hash : undefined, error: txText(e) });
         return null;
       } finally {
         busy.current = false;
@@ -435,6 +438,7 @@ export function useGame(signer: GameSigner | null) {
     setLastGameId(null);
     permitOk.current = false;
     if (!signer) return;
+    void fhe(); // start fetching the SDK while the game is looked up
     let stop = false;
     (async () => {
       setResuming(true);
@@ -446,7 +450,7 @@ export function useGame(signer: GameSigner | null) {
           if (stop) return;
           void readLive(active);
           setScreen("play");
-          permitOk.current = await hasPermit(signer);
+          permitOk.current = await (await fhe()).hasPermit(signer);
           if (d.view.phase >= Phase.Offer1) void decryptPending({ animate: false });
           return;
         }
@@ -458,7 +462,7 @@ export function useGame(signer: GameSigner | null) {
         setLastGameId(last);
         // A paid game still waiting for its audit: finish it.
         if (v.phase === Phase.Settled && !v.forfeited) {
-          permitOk.current = await hasPermit(signer);
+          permitOk.current = await (await fhe()).hasPermit(signer);
           await showGame(last);
         }
       } catch {

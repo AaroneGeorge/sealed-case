@@ -1,11 +1,12 @@
 // Decryption through Zama's SDK: private reads (for the player's eyes only, one permit signature, cached)
 // and public reads of the finished board (no signature) for the on-chain audit.
+// Heavy (the SDK carries its WASM loaders): only ever loaded with a dynamic import, see game/useGame.ts.
 import { ZamaSDK } from "@zama-fhe/sdk";
 import { sepolia as sepoliaFhe } from "@zama-fhe/sdk/chains";
 import { createConfig } from "@zama-fhe/sdk/viem";
 import { web } from "@zama-fhe/sdk/web";
 import type { Address, Hex } from "viem";
-import { CUSDT_ADDRESS, GAME_ADDRESS, RELAYER_URL } from "../config";
+import { CUSDT_ADDRESS, GAME_ADDRESS } from "../config";
 import { publicClient } from "./contract";
 import type { GameSigner } from "./signer";
 
@@ -68,22 +69,4 @@ export async function decryptPrivate(
 /** Public decryption of the finished board, with the proof the contract checks in publishAudit. */
 export async function decryptPublic(signer: GameSigner, handles: Hex[]) {
   return sdkFor(signer).decryption.decryptPublicValues(handles);
-}
-
-export interface RelayerStatus {
-  ok: boolean;
-  ms: number;
-  checkedAt: number;
-}
-
-/** Pings Zama's relayer (the gateway to the decryption network). */
-export async function pingRelayer(): Promise<RelayerStatus> {
-  const t0 = performance.now();
-  try {
-    const res = await fetch(`${RELAYER_URL}/v2/keyurl`, { signal: AbortSignal.timeout(10_000) });
-    const body = (await res.json()) as { status?: string };
-    return { ok: res.ok && body.status === "succeeded", ms: Math.round(performance.now() - t0), checkedAt: Date.now() };
-  } catch {
-    return { ok: false, ms: Math.round(performance.now() - t0), checkedAt: Date.now() };
-  }
 }

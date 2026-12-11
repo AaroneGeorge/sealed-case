@@ -13,6 +13,7 @@ import { sepolia } from "viem/chains";
 import { sealedCaseAbi } from "../abi/sealedCase";
 import { CUSDT_ADDRESS, DEPLOY_BLOCK, GAME_ADDRESS, GAS, READ_RPC } from "../config";
 import type { AuditData } from "../game/logic";
+import { plainTxError } from "../game/plain";
 import type { GameSigner } from "./signer";
 
 export const publicClient = createPublicClient({ chain: sepolia, transport: http(READ_RPC), pollingInterval: 2_000 });
@@ -155,7 +156,12 @@ export async function readGameEvents(id: bigint, fromBlock: bigint): Promise<Gam
     if (!ev.txs.includes(l.transactionHash)) ev.txs.push(l.transactionHash);
     switch (l.eventName) {
       case "Dealt":
-        ev.dealt = { block: l.blockNumber, tx: l.transactionHash, cases: [...l.args.values], bluffs: [...l.args.bluffs] };
+        ev.dealt = {
+          block: l.blockNumber,
+          tx: l.transactionHash,
+          cases: [...l.args.values],
+          bluffs: [...l.args.bluffs],
+        };
         break;
       case "Opened":
         ev.opened.push({ round: l.args.round, block: l.blockNumber, tx: l.transactionHash, cases: [...l.args.cases] });
@@ -213,16 +219,16 @@ export class TxError extends Error {
 function plainError(e: unknown): TxError {
   const err = e as { shortMessage?: string; message?: string; code?: number; cause?: { code?: number } };
   const code = err.code ?? err.cause?.code;
-  if (code === 4001 || /reject|denied|cancel/i.test(err.shortMessage ?? err.message ?? ""))
-    return new TxError("You cancelled in the wallet. Nothing was sent.", undefined, true);
-  return new TxError(err.shortMessage ?? err.message ?? String(e));
+  const raw = err.shortMessage ?? err.message ?? String(e);
+  const msg = plainTxError(raw, code);
+  return new TxError(msg, undefined, code === 4001 || /cancelled/.test(msg));
 }
 
 /**
  * Fees from the chain's own numbers (4x the base fee as headroom), so the wallet does not hold back its own,
  * much larger default for a hand-set 8M gas limit. A player with a few faucet drops can then start a game.
  */
-async function suggestFees(): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint } | object> {
+export async function suggestFees(): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint } | object> {
   try {
     const [block, tip] = await Promise.all([publicClient.getBlock(), publicClient.estimateMaxPriorityFeePerGas()]);
     if (block.baseFeePerGas === null) return {};

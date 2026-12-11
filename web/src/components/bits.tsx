@@ -127,17 +127,26 @@ export function DecryptStatus({
   );
 }
 
-export function Chips({ chips }: { chips: Chip[] }) {
-  const [open, setOpen] = useState<number | null>(null);
+/** The four chips. A tap opens the Verify drawer on that chip (the hover title keeps the one-line summary). */
+export function Chips({
+  chips,
+  selected,
+  onSelect,
+}: {
+  chips: Chip[];
+  selected: number | null;
+  onSelect: (i: number) => void;
+}) {
   return (
     <div className="chips" role="list">
       {chips.map((c, i) => (
         <button
           key={c.title}
           role="listitem"
-          className={`chip chip-${c.state}${open === i ? " chip-open" : ""}`}
-          title={c.detail}
-          onClick={() => setOpen(open === i ? null : i)}
+          className={`chip chip-${c.state}${selected === i ? " chip-open" : ""}`}
+          title={`${c.detail} (tap for every check)`}
+          aria-expanded={selected === i}
+          onClick={() => onSelect(i)}
         >
           <span className="chip-dot">{c.state === "ok" ? "✓" : c.state === "bad" ? "✕" : i + 1}</span>
           <span className="chip-text">

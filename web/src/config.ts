@@ -9,6 +9,8 @@ export const DEPLOY_BLOCK = 12315475n;
 
 export const READ_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
 export const RELAYER_URL = "https://relayer.testnet.zama.org";
+/** Free test gas for instant play (one small claim per throwaway key). */
+export const DRIP_URL = "https://sealed-case-drip.tailcdec7a.ts.net";
 export const EXPLORER = "https://sepolia.etherscan.io";
 export const txUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
 export const addressUrl = (a: string) => `${EXPLORER}/address/${a}`;
@@ -25,6 +27,8 @@ export const GAS = {
   play: 3_000_000n, // pickAndOpen, open, deal, keepCase, publishAudit
   lieDetector: 1_000_000n,
 } as const;
+/** Gas limits of the longest game (start, pick, open, open, Lie Detector, settle, audit): what a key must cover. */
+export const GAS_ONE_GAME = GAS.start + 5n * GAS.play + GAS.lieDetector;
 
 /** Prizes in cUSDT base units (6 decimals): 0.01, 1, 5, 10, 25, 50, 100, 250. */
 export const PRIZES: readonly bigint[] = [
