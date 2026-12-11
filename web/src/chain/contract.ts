@@ -106,10 +106,10 @@ export async function readConfidentialBalanceHandle(owner: Address): Promise<Hex
 // ------------------------------------------------------------------ events
 
 export interface GameEvents {
-  dealt?: { block: bigint; tx: Hex };
+  dealt?: { block: bigint; tx: Hex; cases: Hex[]; bluffs: Hex[] };
   opened: { round: number; block: bigint; tx: Hex; cases: number[] }[];
   lie?: { round: number; tx: Hex };
-  settled?: { block: bigint; tx: Hex; endRound: number; forfeited: boolean };
+  settled?: { block: bigint; tx: Hex; endRound: number; forfeited: boolean; basis: Hex };
   audited?: AuditData;
   /** Distinct transactions that touched this game, oldest first. */
   txs: Hex[];
@@ -155,7 +155,7 @@ export async function readGameEvents(id: bigint, fromBlock: bigint): Promise<Gam
     if (!ev.txs.includes(l.transactionHash)) ev.txs.push(l.transactionHash);
     switch (l.eventName) {
       case "Dealt":
-        ev.dealt = { block: l.blockNumber, tx: l.transactionHash };
+        ev.dealt = { block: l.blockNumber, tx: l.transactionHash, cases: [...l.args.values], bluffs: [...l.args.bluffs] };
         break;
       case "Opened":
         ev.opened.push({ round: l.args.round, block: l.blockNumber, tx: l.transactionHash, cases: [...l.args.cases] });
@@ -169,6 +169,7 @@ export async function readGameEvents(id: bigint, fromBlock: bigint): Promise<Gam
           tx: l.transactionHash,
           endRound: l.args.endRound,
           forfeited: l.args.forfeited,
+          basis: l.args.basis,
         };
         break;
       case "Audited":

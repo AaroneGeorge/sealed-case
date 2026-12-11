@@ -86,9 +86,36 @@ export function roundsPlayed(roundMask: readonly number[]): number {
 
 // ------------------------------------------------------------------ the four chips
 
-/** Chip 1: the Dealt event (the shuffle) is in an earlier block than the player's first pick. */
-export function chipSealedBefore(dealtBlock?: bigint, pickBlock?: bigint): Chip {
+const same = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((x, i) => x.toLowerCase() === b[i].toLowerCase());
+
+/** True when the sealed values announced in the Dealt event are the ones the game still holds. */
+export function dealtMatches(
+  dealt: { cases: readonly string[]; bluffs: readonly string[] } | undefined,
+  handles: { cases: readonly string[]; bluffs: readonly string[] } | undefined,
+): boolean | undefined {
+  if (!dealt || !handles) return undefined;
+  return same(dealt.cases, handles.cases) && same(dealt.bluffs, handles.bluffs);
+}
+
+/** The sealed value the payout was based on (from the Settled event) is the offer taken, or the kept case. */
+export function basisMatches(
+  basis: string | undefined,
+  endRound: number,
+  kept: number,
+  handles: { cases: readonly string[]; offers: readonly string[] } | undefined,
+): boolean | undefined {
+  if (!basis || !handles || endRound === 0) return undefined;
+  const want = endRound === KEEP_CASE ? handles.cases[kept] : handles.offers[endRound - 1];
+  return want !== undefined && basis.toLowerCase() === want.toLowerCase();
+}
+
+/** Chip 1: the Dealt event (the shuffle) is in an earlier block than the player's first pick, and it announced
+ * exactly the sealed cases and bluff bits this game uses. */
+export function chipSealedBefore(dealtBlock?: bigint, pickBlock?: bigint, sealedMatch?: boolean): Chip {
   const title = "Sealed before you chose";
+  if (sealedMatch === false)
+    return { state: "bad", title, detail: "The sealed cases announced at the shuffle differ from the ones in this game." };
   if (dealtBlock === undefined)
     return { state: "pending", title, detail: "Waiting for the cases to be sealed on chain." };
   if (pickBlock === undefined)
@@ -149,11 +176,13 @@ export function chipWhatYouSaw(
   seenValues: ReadonlyMap<number, bigint>,
   seenOffers: readonly (bigint | undefined)[],
   audit: AuditData | null | undefined,
+  basisOk?: boolean,
 ): Chip {
   const title = "What you saw is what was sealed";
   if (!audit) return { state: "pending", title, detail: "Compared with the audited board once the game is over." };
   let compared = 0;
   const wrong: string[] = [];
+  if (basisOk === false) wrong.push("the payout's source (not the offer or case you chose)");
   for (const [i, v] of seenValues) {
     compared++;
     if (audit.values[i] !== v) wrong.push(`case ${i + 1}`);

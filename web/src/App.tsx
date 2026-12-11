@@ -15,6 +15,8 @@ import {
   chipSealedBefore,
   chipStayedSealed,
   chipWhatYouSaw,
+  dealtMatches,
+  basisMatches,
   fmt,
   struckPrizes,
 } from "./game/logic";
@@ -81,10 +83,19 @@ export default function App() {
   const d = g.data;
   const chips = useMemo(
     () => [
-      chipSealedBefore(d?.events.dealt?.block, d?.events.opened.find((o) => o.round === 1)?.block),
+      chipSealedBefore(
+        d?.events.dealt?.block,
+        d?.events.opened.find((o) => o.round === 1)?.block,
+        dealtMatches(d?.events.dealt, d?.handles),
+      ),
       chipStayedSealed(g.readings),
       chipCheckedOnChain(g.audit),
-      chipWhatYouSaw(g.priv.seen, g.priv.offers, g.audit),
+      chipWhatYouSaw(
+        g.priv.seen,
+        g.priv.offers,
+        g.audit,
+        basisMatches(d?.events.settled?.basis, d?.view.endRound ?? 0, d?.view.kept ?? 0, d?.handles),
+      ),
     ],
     [d, g.readings, g.audit, g.priv],
   );

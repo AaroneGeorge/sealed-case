@@ -96,7 +96,7 @@ describe("SealedCase", function () {
     it("random games: every encrypted offer equals BankerMath on the decrypted inputs", async function () {
       const [, p] = env.signers;
       const g = env.game.connect(p);
-      const GAMES = Number(process.env.DIFF_GAMES ?? 40);
+      const GAMES = Number(process.env.DIFF_GAMES ?? 100);
       let checked = 0;
       for (let k = 0; k < GAMES; k++) {
         const id = await start(env, p);
@@ -148,15 +148,31 @@ describe("SealedCase", function () {
       await expect(userDecrypt64(env, h.cases[0], stranger)).to.be.rejected;
     });
 
-    it("the running sum is granted to no one", async function () {
-      const [, p] = env.signers;
-      const id = await start(env, p);
-      await (await env.game.connect(p).pickAndOpen(id, 0, [1, 2, 3])).wait();
-      // the sum handle is not exposed by a view; read it from the coprocessor events of the open tx is overkill,
-      // so check the stored offers' inputs instead: no unopened case and no bluff is readable by the player
-      const h = await env.game.handlesOf(id);
-      for (const b of h.bluffs) expect(await env.acl.isAllowed(b, p.address)).to.eq(false);
-      for (const c of [0, 4, 5, 6, 7]) expect(await env.acl.isAllowed(h.cases[c], p.address)).to.eq(false);
+    it("the running sum is granted to no one, in every round", async function () {
+      const [deployer, p, stranger] = env.signers;
+      const usdt = await (await ethers.getContractFactory("MockUSDT")).deploy();
+      const harness = await (await ethers.getContractFactory("SealedCaseHarness")).deploy(ethers.ZeroAddress, await usdt.getAddress());
+      const hAddr = await harness.getAddress();
+      const rc = await (await harness.connect(p).start({ gasLimit: 8_000_000 })).wait();
+      const id = harness.interface.parseLog(rc!.logs.find((l) => l.address === hAddr)!)!.args.id as bigint;
+      const sums: string[] = [];
+      await (await harness.connect(p).pickAndOpen(id, 0, [1, 2, 3])).wait();
+      sums.push(await harness.sumOf(id));
+      await (await harness.connect(p).lieDetector(id)).wait();
+      await (await harness.connect(p).open(id, [4, 5])).wait();
+      sums.push(await harness.sumOf(id));
+      await (await harness.connect(p).open(id, [6])).wait();
+      sums.push(await harness.sumOf(id));
+      await (await harness.connect(p).keepCase(id)).wait();
+      expect(new Set(sums).size).to.eq(3);
+      for (const s of sums) {
+        for (const who of [p.address, stranger.address, deployer.address, env.tokenAddr]) {
+          expect(await env.acl.isAllowed(s, who), `sum readable by ${who}`).to.eq(false);
+        }
+        expect(await env.acl.isAllowed(s, hAddr)).to.eq(true); // only the contract itself
+        expect(await env.acl.isAllowedForDecryption(s)).to.eq(false); // never made public, even after settle
+        await expect(fhevm.userDecryptEuint(FhevmType.euint64, s, hAddr, p)).to.be.rejected;
+      }
     });
 
     it("Lie Detector: grants only this round's bluff bit, once", async function () {

@@ -170,10 +170,10 @@ expected payout with `BankerMath` and emits everything in `Audited`. The browser
 
 | Chip | Text in the app | What is checked | Source |
 |---|---|---|---|
-| 1 | Sealed before you chose | the `Dealt` block is earlier than your pick transaction; it lists the 8 case handles and 3 bluff handles | events |
+| 1 | Sealed before you chose | the `Dealt` block is earlier than your pick transaction, and the 8 case handles and 3 bluff handles it announced are exactly the ones the game holds (`handlesOf`) | events + view |
 | 2 | Your case stayed sealed | `keptReadable(id)` is false for you, read live during play (it uses `FHE.isAllowed` on every unopened case) | view |
 | 3 | Checked on chain | `publishAudit` succeeded: `FHE.checkSignatures` verified the decryption proof of Zama's key network (it reverts on a bad proof); `Audited.exact` (every prize used once) and `Audited.paidInFull` (paid = recomputed payout) | `Audited` event |
-| 4 | What you saw is what was sealed | values you decrypted during play equal the audited values; the offers you were shown equal `Audited.offers`; the offer used in `deal()` is in the `Settled` event | your browser vs `Audited` |
+| 4 | What you saw is what was sealed | values you decrypted during play equal the audited values; the offers you were shown equal `Audited.offers`; the value the payout was based on (`Settled.basis`) is the handle of the offer you took, or of your own case | your browser vs `Audited` and `Settled` |
 
 `publishAudit` is permissionless and reverts only on a bad proof or a second call. A logic mismatch does not revert:
 it is recorded as `exact = false` or `paidInFull = false`, so a broken game cannot hide by failing its own audit.
@@ -232,8 +232,8 @@ Hardhat in FHEVM mock mode: `npm test` (about 2 minutes).
 |---|---|
 | Sorting network | the 19 comparators sort all 256 binary inputs |
 | Permutation | 200 deals; every decrypted board is exactly the prize table |
-| Banker differential | 40 random games (120 offers): every encrypted offer equals `BankerMath` on the decrypted inputs; 9 named edge cases (`kept * n == sum`, floor rounding, bluff on/off in each round, 0.01 kept); the fee on 0.01; overflow constants |
-| Access rules | the kept case and every unopened case are unreadable by the player, a stranger, the deployer and the token until settle; opened cases and offers readable by the player only; a bluff bit only after `lieDetector()`, only that round, only once; board and paid amount public after settle |
+| Banker differential | 100 random games (300 offers): every encrypted offer equals `BankerMath` on the decrypted inputs; 9 named edge cases (`kept * n == sum`, floor rounding, bluff on/off in each round, 0.01 kept); the fee on 0.01; overflow constants |
+| Access rules | the running sum is readable by no one but the contract, in every round and after settle; the kept case and every unopened case are unreadable by the player, a stranger, the deployer and the token until settle; opened cases and offers readable by the player only; a bluff bit only after `lieDetector()`, only that round, only once; board and paid amount public after settle |
 | State machine | every illegal move reverts (order, counts, duplicates, kept/opened cases, other addresses, anything after settle) |
 | Full games | deal at offer 1, 2, 3 and open-own-case, with and without the Lie Detector: the player's cUSDT balance rises by exactly `BankerMath.payout`; points-only table |
 | Audit | a correct proof fills the audit and recomputes every offer; wrong values, reordered handles, another game's proof and a second call all revert |

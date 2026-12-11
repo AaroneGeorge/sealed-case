@@ -129,6 +129,9 @@ export function useGame(signer: GameSigner | null) {
   }, []);
 
   const readLive = useCallback(async (id: bigint) => {
+    // The check is about play: once a game is settled its board is public by design.
+    const cur = dataRef.current;
+    if (cur && cur.id === id && cur.view.phase >= Phase.Settled) return;
     try {
       const r = await readKeptReadable(id);
       setReadings((x) => [...x, r]);

@@ -7,6 +7,8 @@ import {
   chipSealedBefore,
   chipStayedSealed,
   chipWhatYouSaw,
+  basisMatches,
+  dealtMatches,
   fmt,
   roundsPlayed,
   verdictLines,
@@ -116,5 +118,25 @@ describe("banker hand", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toMatchObject({ round: 1, call: "ABOVE", bluff: false, pct: 120 });
     expect(rows[1].bluff).toBe(true);
+  });
+});
+
+describe("on-chain cross-checks", () => {
+  const h = { cases: ["0xA1", "0xa2"], bluffs: ["0xb1"], offers: ["0xc1", "0xc2", "0xc3"] };
+  it("chip 1 goes red when the announced sealed values differ", () => {
+    expect(dealtMatches({ cases: ["0xa1", "0xA2"], bluffs: ["0xB1"] }, h)).toBe(true);
+    expect(dealtMatches({ cases: ["0xa1", "0xff"], bluffs: ["0xb1"] }, h)).toBe(false);
+    expect(dealtMatches(undefined, h)).toBeUndefined();
+    expect(chipSealedBefore(100n, 101n, false).state).toBe("bad");
+    expect(chipSealedBefore(100n, 101n, true).state).toBe("ok");
+  });
+  it("chip 4 checks the payout was based on the offer taken or the kept case", () => {
+    expect(basisMatches("0xC2", 2, 0, h)).toBe(true);
+    expect(basisMatches("0xc1", 2, 0, h)).toBe(false);
+    expect(basisMatches("0xa2", 4, 1, h)).toBe(true);
+    expect(basisMatches("0xa2", 0, 1, h)).toBeUndefined();
+    const seen = new Map<number, bigint>([[1, 10_000n]]);
+    expect(chipWhatYouSaw(seen, [], audit(), false).state).toBe("bad");
+    expect(chipWhatYouSaw(seen, [], audit(), true).state).toBe("ok");
   });
 });
