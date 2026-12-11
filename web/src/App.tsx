@@ -232,7 +232,7 @@ export default function App() {
           The table budget is low ({fmt(budget)} cUSDT). New games may fail until someone tops it up (see the README).
         </div>
       )}
-      {signer && wrongChain && (
+      {signer?.kind === "injected" && wrongChain && (
         <div className="banner banner-warn">
           Your wallet is not on Sepolia.{" "}
           <button className="btn-link" onClick={() => void signer.ensureChain().then(() => setWrongChain(false))}>
