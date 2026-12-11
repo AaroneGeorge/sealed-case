@@ -1,0 +1,115 @@
+{
+  "game": "0x7A771820C3916F0945Be26847f69ed48e7EdB56A",
+  "id": "1",
+  "keep": 4,
+  "rounds": [
+    [
+      2,
+      3,
+      6
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      0
+    ]
+  ],
+  "end": 4,
+  "lieAt": 2,
+  "seen": [
+    "91440000",
+    "47666666",
+    "43750000"
+  ],
+  "paid": "80000000",
+  "ok": {
+    "exact": true,
+    "paidInFull": true,
+    "offersMatch": true,
+    "paidMatches": true
+  },
+  "totalS": "164.7",
+  "ethSpent": "0.000000193768019477",
+  "log": [
+    {
+      "step": "start()",
+      "gas": "4695639",
+      "ms": 35830,
+      "tx": "0xe6a660b20d0276b51cd2b45711b2a81f8fe6dbbe1b6d407882d81c7061deae3c",
+      "block": 12315484
+    },
+    {
+      "step": "pickAndOpen(2,3,6)",
+      "gas": "1327997",
+      "ms": 30720,
+      "tx": "0x10750c3c98b9addaa7f9d0372db9f9776151a8186a350e082644699bd8c32588",
+      "block": 12315486
+    },
+    {
+      "step": "round 1 values+offer",
+      "decryptMs": 8569,
+      "attempts": 1
+    },
+    {
+      "step": "open(5,1)",
+      "gas": "981934",
+      "ms": 13999,
+      "tx": "0x09f14147699dd2af47a5dd8f489e536b4e709695bf81775611e405170a7409e4",
+      "block": 12315490
+    },
+    {
+      "step": "round 2 values+offer",
+      "decryptMs": 7456,
+      "attempts": 1
+    },
+    {
+      "step": "lieDetector()",
+      "gas": "176979",
+      "ms": 6106,
+      "tx": "0x07aca72f7e44bda5b2caebc825100cd54f9a481d50a2dc4caeb782e1d6e6773f",
+      "block": 12315491
+    },
+    {
+      "step": "bluff bit",
+      "decryptMs": 3704,
+      "attempts": 1
+    },
+    {
+      "step": "open(0)",
+      "gas": "840132",
+      "ms": 13838,
+      "tx": "0xd07959fd34f73c305a437986e0edbc26bbe34397bd66b30a96c1389fd153baa9",
+      "block": 12315492
+    },
+    {
+      "step": "round 3 values+offer",
+      "decryptMs": 3338,
+      "attempts": 1
+    },
+    {
+      "step": "keepCase()",
+      "gas": "2657630",
+      "ms": 13994,
+      "tx": "0xa6d4949868301c8dc71714095e83e14417751b9b5479837a95074a3663413ab0",
+      "block": 12315494
+    },
+    {
+      "step": "paid amount",
+      "decryptMs": 5881,
+      "attempts": 1
+    },
+    {
+      "step": "public decrypt",
+      "decryptMs": 4849
+    },
+    {
+      "step": "publishAudit()",
+      "gas": "1071185",
+      "ms": 14765,
+      "tx": "0x79d2455037a3065846ded763c4d4e1f218904c9a403f4e1b68f52b1d8c37c383",
+      "block": 12315496
+    }
+  ]
+}

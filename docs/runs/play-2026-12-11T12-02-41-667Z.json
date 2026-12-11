@@ -1,0 +1,102 @@
+{
+  "game": "0x7A771820C3916F0945Be26847f69ed48e7EdB56A",
+  "id": "2",
+  "keep": 5,
+  "rounds": [
+    [
+      3,
+      4,
+      0
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      6
+    ]
+  ],
+  "end": 2,
+  "lieAt": 1,
+  "seen": [
+    "99600000",
+    "36166666"
+  ],
+  "paid": "28933332",
+  "ok": {
+    "exact": true,
+    "paidInFull": true,
+    "offersMatch": true,
+    "paidMatches": true
+  },
+  "totalS": "117.1",
+  "ethSpent": "0.000000231110857412",
+  "log": [
+    {
+      "step": "start()",
+      "gas": "4597715",
+      "ms": 9824,
+      "tx": "0xf3302f274ab7a33d8ae6e085af164ca80d56d15f51c4c93a779d66fa7e892e79",
+      "block": 12315498
+    },
+    {
+      "step": "pickAndOpen(3,4,0)",
+      "gas": "1327985",
+      "ms": 22607,
+      "tx": "0xd2f967de4c194faf9b01b63de1f68a73fa2b8c1b390581036a490bf7723cdb6e",
+      "block": 12315499
+    },
+    {
+      "step": "round 1 values+offer",
+      "decryptMs": 12482,
+      "attempts": 1
+    },
+    {
+      "step": "lieDetector()",
+      "gas": "176979",
+      "ms": 10059,
+      "tx": "0xc67577dd469d1127b8d0de00db96fb123353c730da026c7838ef01008fa4cce0",
+      "block": 12315502
+    },
+    {
+      "step": "bluff bit",
+      "decryptMs": 3667,
+      "attempts": 1
+    },
+    {
+      "step": "open(7,1)",
+      "gas": "981934",
+      "ms": 9854,
+      "tx": "0x6d8c8c32c03f5aa5f5282bbc9994ba8a5c0a68e0819bfd261bcd54d7c3efa975",
+      "block": 12315503
+    },
+    {
+      "step": "round 2 values+offer",
+      "decryptMs": 7214,
+      "attempts": 1
+    },
+    {
+      "step": "deal()",
+      "gas": "2662057",
+      "ms": 18453,
+      "tx": "0x36d342357bf0f281b172fd3ef64014f55819f76753d3bae46bc02bd3ea091c4e",
+      "block": 12315505
+    },
+    {
+      "step": "paid amount",
+      "decryptMs": 3043,
+      "attempts": 1
+    },
+    {
+      "step": "public decrypt",
+      "decryptMs": 4487
+    },
+    {
+      "step": "publishAudit()",
+      "gas": "1068955",
+      "ms": 14299,
+      "tx": "0xf8b797a4147840ac9142c09fc995f6e2dead37b630fc50e17475c662b161dbb9",
+      "block": 12315507
+    }
+  ]
+}
