@@ -2,6 +2,8 @@
 
 ## Before recording (10 minutes)
 
+0. Use the hosted app: https://sealed-case.pages.dev. Instant play needs no wallet; check the judges' box shows the
+   gas drip as up (or `curl https://sealed-case-drip.tailcdec7a.ts.net/health`).
 1. Relayer and chain up: open the app; the judges' box status line must say the relayer is reachable. Check
    https://sepolia.etherscan.io loads.
 2. Wallet: MetaMask on Sepolia with at least 0.001 Sepolia ETH (a game costs about 0.0000002 ETH; the gas limits are
@@ -52,7 +54,7 @@ Tag Zama's official X account (check the handle on their site before posting). T
 
 - Contract repo and frontend repo: https://github.com/AaroneGeorge/sealed-case (one repo: `contracts/` and `web/`).
   **The repo must be public before submitting.**
-- Demo website: the hosted URL.
+- Demo website: https://sealed-case.pages.dev
 - Video: the 3-minute take (unlisted YouTube or similar).
 - Feedback on building (encrypted state and on-chain randomness), suggested text:
   "Sorting 8 values by encrypted random keys with a 19-comparator network fit in one transaction (about 4.7M gas,

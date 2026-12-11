@@ -6,7 +6,7 @@ bluffs, and nobody, not us and not the chain, can see what he saw.**
 Deal or No Deal on Sepolia, built on Zama's FHEVM: the banker computes his offer from your still-encrypted case.
 Free to play; prizes are paid in confidential cUSDT (Zama's official Sepolia cUSDTMock).
 
-- Play: _hosted URL to be added_ (static build in `web/`; run it locally with the steps at the end)
+- Play: **https://sealed-case.pages.dev** (no wallet needed: "Play instantly"; or connect MetaMask on Sepolia)
 - Contract: [`0x7A771820C3916F0945Be26847f69ed48e7EdB56A`](https://sepolia.etherscan.io/address/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) on Sepolia, source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) (full match)
 - Zama Developer Program, Season 5: Confidential Gaming
 
@@ -45,8 +45,9 @@ choices. The averages are for games played to the end. Run `python3 scripts/ev.p
 
 ## For judges: 3 steps
 
-1. Open the app and connect a wallet on **Sepolia** (a full game costs about 0.0000002 Sepolia ETH in gas; faucet
-   links are in the app's judges' box).
+1. Open https://sealed-case.pages.dev and press **Play instantly (no wallet)**: the page makes a throwaway key in
+   your browser and our gas drip sends it a few cents' worth of free Sepolia ETH, so there are no popups. Or connect
+   MetaMask on **Sepolia** (a full game costs about 0.0000002 Sepolia ETH; faucet links are in the judges' box).
 2. Press **Play**, keep a case, open three, and answer the banker (try the Lie Detector once).
 3. At the end, watch the Verify row: four checks, each computed from on-chain data only.
 
@@ -64,9 +65,11 @@ scripts/
   deploy.ts            deploy + fund (mint USDTMock, wrap into cUSDTMock inside fund())
   play-sepolia.ts      a full game on Sepolia with real decryptions and the audit; asserts the start() gas bound
   smoke-sepolia.ts     the hour-1 measurements (docs/SMOKE.md)
+  sweep-sepolia.ts     audit every settled game nobody audited yet (SWEEP_FORFEIT=1 first makes one abandoned game)
+  verify-sourcify.mjs  source verification through Sourcify's v2 API
   ev.py                exact enumeration of the strategy values above
 web/                   Vite + React frontend (static build): src/game (flow, resume, chip logic), src/chain (wallet, contract, Zama SDK)
-drip/                  optional gas drip for wallet-free play (rate limited; key from the environment)
+drip/                  gas drip for instant play (Node, no dependencies beyond ethers; rate limited; key from the environment)
 test/                  Hardhat tests in FHEVM mock mode
 ```
 
@@ -187,6 +190,10 @@ Audit handle order is fixed: `value0..value7, bluff0..bluff2, paid` (11 handles 
   `250 - paid` when its audit lands. The app sends the audit itself after every game, and anyone else may.
 - ERC-7984 moves 0 instead of reverting on a short balance, so the contract stores the amount the token says it moved
   and the audit compares it with the recomputed payout (`paidInFull`).
+- **Gas drip** (`drip/server.mjs`, https://sealed-case-drip.tailcdec7a.ts.net): a separate wallet with a small
+  balance (0.015 Sepolia ETH) sends each throwaway key enough gas for about five games, sized from the live fee and
+  capped at 0.002 ETH. One claim per address ever, three per network address per day, 200 per day in total; it
+  skips addresses that already have enough. Its key is not the deployer's and has no role in the contract.
 - A free table can be farmed by bots; on a test token that is a refill, not a loss. An entry fee would plug in at
   `start()` as a `confidentialTransferFrom` from the player.
 
@@ -204,6 +211,9 @@ Audit handle order is fixed: `value0..value7, bluff0..bluff2, paid` (11 handles 
 - **Reorgs:** the game grants decryption rights in the same transaction that computes a value. Zama's reorg guidance
   (https://docs.zama.org/protocol/solidity-guides/smart-contract/acl/reorgs_handling.md) suggests delaying grants of
   high-value secrets until finality on chains that reorganise; for a free test-token game we chose instant play.
+- **Instant play keys live in your browser** (`localStorage`). Anyone with access to that browser profile can spend
+  that key's test prizes; "Show key" lets you move them to a real wallet. It is a convenience for a test network,
+  not a custody model.
 - The contract has no owner and no proxy. The cUSDTMock token itself is Zama's upgradeable wrapper.
 - Encrypted randomness cannot be simulated with `eth_call`, so `start()` is sent with a hand-set gas limit (8M; it
   uses about 4.7M on Sepolia).
@@ -220,6 +230,15 @@ Latest `scripts/play-sepolia.ts` runs (game ids on the deployed contract):
 |---|---|---|---|---|---|
 | #1 | kept case 4 (100.00), Lie Detector in round 2 (truth) | 4,695,639 | 80.00 cUSDT | exact, paid in full, offers match | 165 s |
 | #2 | deal at offer 2 (36.17), Lie Detector in round 1 (truth) | 4,597,715 | 28.93 cUSDT | exact, paid in full, offers match | 117 s |
+
+Abandoned game, audited by `scripts/sweep-sepolia.ts` (`SWEEP_FORFEIT=1`): game #4 was started
+([tx](https://sepolia.etherscan.io/tx/0x839e51b8da27c87f281aef68b5c6e278ca10ad2ce3d51fc751f61762f47e4e31)), its case
+picked, then abandoned by a new `start()`
+([tx](https://sepolia.etherscan.io/tx/0x8e44fc5962092c4aed1d6f117862690160f295ad61efc4c4b22643f06492c6ec)). Its
+11-value audit (8 prizes, 3 bluffs, nothing paid) landed in 57.6 s for 932,552 gas
+([tx](https://sepolia.etherscan.io/tx/0xa6cdb7a52d37b4d47f978d20c37ab9f9275d9d76a808e814c806dde6a340ce82)): exact
+board, nothing owed. Its 250 reserve had already been released by the forfeit itself, so the audit leaves the budget
+unchanged (999,641.06 cUSDT).
 
 Gas per step: `pickAndOpen` 1.33M, `open` 0.98M / 0.84M, `lieDetector` 0.18M, `deal`/`keepCase` 2.66M (includes
 the confidential transfer), `publishAudit` 1.07M. Raw logs with tx hashes: `docs/runs/`.
@@ -270,6 +289,10 @@ PRIVATE_KEY=... npx hardhat run --network sepolia scripts/play-sepolia.ts   # a 
 PRIVATE_KEY=... npx hardhat run --network sepolia scripts/deploy.ts         # your own table
 python3 scripts/ev.py                      # strategy values
 cd web && npm ci && npm run build && npx vite preview   # the frontend (static build in web/dist)
+DRIP_KEY=... ALLOW_ORIGIN=http://localhost:4173 node drip/server.mjs     # the gas drip for instant play (127.0.0.1:8787)
 ```
+
+The hosted copy is the same `web/dist` on Cloudflare Pages; the drip runs as a restart-safe service behind a public
+HTTPS address.
 
 Started from Zama's `fhevm-hardhat-template`. License: BSD-3-Clause-Clear.

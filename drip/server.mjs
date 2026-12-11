@@ -20,7 +20,8 @@ async function claimAmount() {
 }
 const PER_IP_PER_DAY = Number(process.env.PER_IP_PER_DAY ?? 3);
 const DAILY_CAP = Number(process.env.DAILY_CAP ?? 300);
-const ALLOW_ORIGIN = process.env.ALLOW_ORIGIN ?? "*";
+// Comma-separated list of allowed browser origins ("*" = any).
+const ALLOW_ORIGINS = (process.env.ALLOW_ORIGIN ?? "*").split(",").map((o) => o.trim());
 const STATE = new URL("./state.json", import.meta.url);
 
 if (!process.env.DRIP_KEY) throw new Error("DRIP_KEY is not set");
@@ -38,9 +39,12 @@ let queue = Promise.resolve(); // one send at a time, so nonces never collide
 const send = (to, value) => (queue = queue.then(() => wallet.sendTransaction({ to, value })));
 
 function reply(res, code, body) {
+  const origin = res.req?.headers.origin;
+  const allow = ALLOW_ORIGINS.includes("*") ? "*" : origin && ALLOW_ORIGINS.includes(origin) ? origin : ALLOW_ORIGINS[0];
   res.writeHead(code, {
     "content-type": "application/json",
-    "access-control-allow-origin": ALLOW_ORIGIN,
+    "access-control-allow-origin": allow,
+    vary: "origin",
     "access-control-allow-methods": "GET, POST, OPTIONS",
     "access-control-allow-headers": "content-type",
   });
@@ -55,7 +59,8 @@ async function drip(req, res, body) {
   } catch {
     return reply(res, 400, { error: "bad address" });
   }
-  const ip = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "?").split(",")[0].trim();
+  // Behind Tailscale Funnel the proxy appends the real client address last; earlier entries are client-supplied.
+  const ip = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "?").split(",").pop().trim();
   if (state.claimed[address]) return reply(res, 429, { error: "this address already got gas", tx: state.claimed[address] });
   if ((state.ips[ip] ?? 0) >= PER_IP_PER_DAY) return reply(res, 429, { error: "daily limit for your network reached" });
   if (state.today >= DAILY_CAP) return reply(res, 503, { error: "today's gas budget is used up; use a wallet instead" });
