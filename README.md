@@ -1,110 +1,258 @@
-# FHEVM Hardhat Template
+# Sealed Case
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+**Eight sealed cases and a banker who has already looked inside yours. His offer is a tell, one time in four he
+bluffs, and nobody, not us and not the chain, can see what he saw.**
 
-## Quick Start
+Deal or No Deal on Sepolia, built on Zama's FHEVM: the banker computes his offer from your still-encrypted case.
+Free to play; prizes are paid in confidential cUSDT (Zama's official Sepolia cUSDTMock).
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+- Play: _hosted URL to be added_ (static build in `web/`)
+- Contract: [`0x7A771820C3916F0945Be26847f69ed48e7EdB56A`](https://sepolia.etherscan.io/address/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) on Sepolia, source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) (full match)
+- Zama Developer Program, Season 5: Confidential Gaming
 
-### Prerequisites
+## Rules in one minute
 
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
+Prize table (public, fixed): **0.01, 1, 5, 10, 25, 50, 100, 250** cUSDT. Sum 441.01, average 55.13.
 
-### Installation
+1. Press **Play**. Eight cases are sealed on chain in one transaction. Nobody knows which prize is in which case.
+2. **Keep one case** (it stays shut) and **open 3 others**. Their values flip open for your eyes only.
+3. **The banker calls.** He has looked inside your case, under encryption. You see his offer and one line:
+   *"Banker's read: your case is ABOVE (or BELOW) the average of what is left."* A high offer means he thinks your
+   case is above average. **One call in four is a bluff.**
+4. **Lie Detector, once per game:** learn, for your eyes only, whether this call is a bluff. It costs **20 % of
+   whatever you win in this game**.
+5. **Deal** (take the offer, game over) or **No deal** (open 2 more, new offer; then 1 more, last offer).
+6. At the last call: **Deal**, or **open my case** and take what is in it.
+7. The payout arrives in confidential cUSDT in the same transaction. Then every case opens for everyone, the banker's
+   calls are shown round by round, and the Verify row turns green.
 
-1. **Install dependencies**
+### Why your choices matter (exact enumeration, `scripts/ev.py`)
 
-   ```bash
-   npm install
-   ```
+| Player | Average payout | vs the table average |
+|---|---|---|
+| Coin-flip at every offer | **51.66** | 93.7 % |
+| Always takes the first offer | 53.25 | 96.6 % |
+| Never deals | 55.13 | 100 % |
+| Best play, no Lie Detector | 64.03 | 116.2 % |
+| **Best play with the Lie Detector** | **66.07** | **119.9 %** |
 
-2. **Set up environment variables**
+**Decisions are worth 14.4 cUSDT a game** (+27.9 % over a coin-flipper). Under best play the player deals after
+offer 1 / 2 / 3 in 21.4 % / 12.4 % / 19.8 % of games and opens their own case in 46.4 %; the Lie Detector is used in
+47.9 % of games (26.4 % at offer 1, 9.7 % at offer 2, 11.8 % at offer 3), so *whether* and *when* to use it are real
+choices. The averages are for games played to the end. Run `python3 scripts/ev.py` to reproduce every number.
 
-   ```bash
-   npx hardhat vars set MNEMONIC
+## For judges: 3 steps
 
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
+1. Open the app and connect a wallet on **Sepolia** (a full game costs about 0.0000002 Sepolia ETH in gas; faucet
+   links are in the app's judges' box).
+2. Press **Play**, keep a case, open three, and answer the banker (try the Lie Detector once).
+3. At the end, watch the Verify row: four checks, each computed from on-chain data only.
 
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
+No token setup: there is no stake. Prizes come from the table's own confidential cUSDT budget.
 
-3. **Compile and test**
-
-   ```bash
-   npm run compile
-   npm run test
-   ```
-
-4. **Deploy to local network**
-
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
-
-5. **Deploy to Sepolia Testnet**
-
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
-
-6. **Test on Sepolia Testnet**
-
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
-
-## 📁 Project Structure
+## Architecture
 
 ```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
+contracts/
+  SealedCase.sol       game state machine; all encrypted state and access rules; audit
+  EncryptedBanker.sol  the offer and fee formulas on encrypted values (FHE.gt, xor, select, mul, div)
+  BankerMath.sol       the same formulas and constants in clear numbers; the single definition of the rules
+  TableTreasury.sol    the money: holds confidential cUSDT, keeps the budget, reserves 250 per live game, pays
+scripts/
+  deploy.ts            deploy + fund (mint USDTMock, wrap into cUSDTMock inside fund())
+  play-sepolia.ts      a full game on Sepolia with real decryptions and the audit; asserts the start() gas bound
+  smoke-sepolia.ts     the hour-1 measurements (docs/SMOKE.md)
+  ev.py                exact enumeration of the strategy values above
+web/                   Vite + React frontend (static build)
+test/                  Hardhat tests in FHEVM mock mode
 ```
 
-## 📜 Available Scripts
+**Module boundaries.** `BankerMath` is pure and is the single definition of the formula: `EncryptedBanker` evaluates
+the same constants and the same floor rounding on encrypted values during play, and `publishAudit` re-runs
+`BankerMath` on the decrypted board. `TableTreasury` is the only code that touches money; `SealedCase` trusts the
+token for one thing only, moving the encrypted amount it is handed. With `cUSDT = address(0)` the same contract runs a
+points-only table (same game, same audit, no transfer).
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+### The banker, exactly
 
-## 📚 Documentation
+```
+n      = cases still unopened, the kept one included (5, 3, 2)        public
+high   = kept * n > sum                 "your case beats the average of what is left"
+signal = high XOR bluff[round]          bluff[round] is true with probability exactly 1/4
+offer  = (signal ? sum * HI[round] : sum * LO[round]) / (n * 100)      floor;  HI = 120/110/110 %, LO = 80/70/70 %
+payout = Lie Detector used ? x * 80 / 100 : x                          x = the offer taken, or the kept case
+```
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+Both divisors are plaintext (FHE division needs a clear divisor). The largest intermediate, 441.01e6 x 120, is far
+below 2^64. `tableHash()` = `keccak256(abi.encode(TABLE, HI_PCT, LO_PCT, LIE_FEE_PCT))` =
+`0x8eeadc41c83bd4bbe5094cc801e7641552b29c11023997aaec99cdeec3d4606c`. No setter, no owner, no proxy.
 
-## 📄 License
+## Confidentiality
 
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
+### What is encrypted
 
-## 🆘 Support
+| # | Encrypted state | Type | Created | Hidden from | Revealed |
+|---|---|---|---|---|---|
+| E1 | Prize in each of the 8 cases (a random permutation of the table) | 8 x `euint64` | `start()` | everyone, including the player, the deployer and the block producer | opened cases: to the player only, when opened. All 8: publicly, at settle |
+| E2 | Three bluff bits, one per offer, each true with probability 1/4 | 3 x `ebool` | `start()` | everyone | one of them to the player only, if they pay for the Lie Detector. All 3: publicly, at settle |
+| E3 | Running sum of the unopened cases | `euint64` | each open tx | granted to no one | never |
+| E4 | The banker's offer, computed from E1 (the kept case), E2 and E3 | `euint64` | each open tx | everyone but the player | to the player at once; recomputed in clear by the audit |
+| E5 | Amount actually paid (the token's returned `transferred` value) | `euint64` | settle tx | everyone but the player | publicly, at settle |
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
+### Who can decrypt what, and when
 
----
+| Handle | `allowThis` | `allow(player)` | `makePubliclyDecryptable` | `allowTransient(token)` |
+|---|---|---|---|---|
+| Case values, unopened (incl. the kept case) | at `start()` | **never before settle** | at settle | only the kept case, only inside `keepCase()` |
+| Case value, opened in round r | already | in that open tx | at settle | never |
+| Bluff bit of round r | at `start()` | **only inside `lieDetector()`, once per game, current round only** | at settle | never |
+| Running sum | each open tx | never | never | never |
+| Offer r | open tx | open tx | not needed (recomputed by the audit) | only inside `deal()` |
+| Paid amount | settle tx | settle tx | settle tx | n/a |
 
-**Built with ❤️ by the Zama team**
+Events carry only the game id, the player, public case indices, round numbers, the public "Lie Detector used in round
+r" flag and `bytes32` handles. A test scans every log of a full game and finds no prize, offer or payout in clear.
+
+### Why the game breaks if this state were public
+
+1. **Case contents public:** keep the 250 case, open it. No game.
+2. **Kept case readable by the player** (one access-rule mistake is enough): the same collapse. Hence the rule "never
+   `allow(player)` on an unopened case", a test, and a live chip in the app.
+3. **Bluff bits public:** every call would state with certainty whether your case is above the average. The banker
+   becomes an answer sheet and nobody would pay 20 % for the Lie Detector. The price of the detector is the market
+   value of one encrypted bit.
+4. **Why FHE and not commit-reveal or a VRF:** the offer is a computation on the hidden case (`kept x n > sum`, XOR a
+   hidden bit, select a percentage, multiply, divide). A commit-reveal dealer would have to know the contents to
+   compute it; a VRF fixes randomness but cannot compute on values nobody may see. Here the contract computes the
+   offer while no party, the operator included, knows any input.
+
+### How much each call leaks, by design (exact enumeration)
+
+Each call leaks one noisy bit about your case (right with probability 3/4). A player who never deals and guesses the
+value in their case is right:
+
+| After | Blind guess | Best guess from the banker's calls |
+|---|---|---|
+| Offer 1 (5 cases left) | 20.0 % | 30.0 % |
+| Offer 2 (3 left) | 33.3 % | 52.3 % |
+| Offer 3 (2 left) | 50.0 % | 79.3 % |
+
+The Lie Detector turns one of those noisy bits into an exact one, once, for 20 % of the winnings. A new game is a new
+permutation and new bluff bits with new handles, so nothing carries over.
+
+## Randomness and fairness
+
+All chance is drawn in `start()`, in one transaction, before the player picks a case: 8 shuffle keys and 3 bluff bits
+(`FHE.randEuint8(4) == 0`; 4 is a power of two, so there is no modulo bias).
+
+**The shuffle is uniform and always exact.** Each prize gets a random 32-bit key in its high half
+(`(randEuint64 << 32) | prize`); a fixed 19-comparator Batcher odd-even merge network (depth 6) sorts the 8 packed
+values; each case keeps the low 32 bits. (1) Compare-and-swap only moves values, so the result is always a permutation
+of the table. (2) The keys are independent and uniform, and sorting by independent uniform keys makes each of the 8!
+orders equally likely. (3) The only bias is a key tie (about 6.5e-9 per game), broken by prize order. The network is
+checked by the 0-1 principle on all 256 binary inputs, and 200 mock deals all decrypt to exactly the table.
+
+**Seed.** How Zama seeds its on-chain PRNG is not described on its random-number page, so we say "encrypted on-chain
+randomness from Zama's FHEVM, drawn in a transaction before your pick", never "provably random". What a player can
+check is the timing (chip 1), the exactness of each game (chip 3), and, across games, every audited board.
+
+**Abandoning a game** is free in tokens (there is no stake), so it is made visible instead: a forfeited game (a new
+`start()`, or `expire()` by anyone after 24 h without a move) has its whole board opened to the public at once, pays
+nothing and releases its reserved budget at once.
+
+### The Verify row
+
+The contract does the maths: `publishAudit` checks Zama's decryption proof on chain, recomputes the offers and the
+expected payout with `BankerMath` and emits everything in `Audited`. The browser only compares numbers.
+
+| Chip | Text in the app | What is checked | Source |
+|---|---|---|---|
+| 1 | Sealed before you chose | the `Dealt` block is earlier than your pick transaction; it lists the 8 case handles and 3 bluff handles | events |
+| 2 | Your case stayed sealed | `keptReadable(id)` is false for you, read live during play (it uses `FHE.isAllowed` on every unopened case) | view |
+| 3 | Checked on chain | `publishAudit` succeeded: `FHE.checkSignatures` verified the decryption proof of Zama's key network (it reverts on a bad proof); `Audited.exact` (every prize used once) and `Audited.paidInFull` (paid = recomputed payout) | `Audited` event |
+| 4 | What you saw is what was sealed | values you decrypted during play equal the audited values; the offers you were shown equal `Audited.offers`; the offer used in `deal()` is in the `Settled` event | your browser vs `Audited` |
+
+`publishAudit` is permissionless and reverts only on a bad proof or a second call. A logic mismatch does not revert:
+it is recorded as `exact = false` or `paidInFull = false`, so a broken game cannot hide by failing its own audit.
+Audit handle order is fixed: `value0..value7, bluff0..bluff2, paid` (11 handles for a forfeit, no paid).
+
+## Money: the table budget
+
+- `fund(amount)` (anyone) pulls USDTMock and wraps it into cUSDTMock inside the call, so `budget` is exact. The table
+  was funded with 1,000,000 cUSDT.
+- `start()` reserves 250 (the largest prize). A forfeit or expiry releases it at once; a paid game releases
+  `250 - paid` when its audit lands. The app sends the audit itself after every game, and anyone else may.
+- ERC-7984 moves 0 instead of reverting on a short balance, so the contract stores the amount the token says it moved
+  and the audit compares it with the recomputed payout (`paidInFull`).
+- A free table can be farmed by bots; on a test token that is a refill, not a loss. An entry fee would plug in at
+  `start()` as a `confidentialTransferFrom` from the player.
+
+## Threat model and honest limits
+
+- **You trust Zama's coprocessor and its threshold key network, not the game operator.** The operator has no key, no
+  owner role, no upgrade path and no way to read a sealed case.
+- **The result is private only until settle.** The paid amount is unreadable on the explorer at payout time; then the
+  whole board, the bluffs and the paid amount become public so anyone can audit the game. Hiding `paid` alone would
+  add nothing, because it can be derived from the audited board and the deal round.
+- **The banker's call is a designed leak** of one noisy bit per round (table above). Everything else stays sealed
+  until settle.
+- **Who asked to decrypt what is visible:** the relayer sees which address asked for which handle, not the value.
+  The Lie Detector flag is public (it is a transaction), its answer is not.
+- **Reorgs:** the game grants decryption rights in the same transaction that computes a value. Zama's reorg guidance
+  (https://docs.zama.org/protocol/solidity-guides/smart-contract/acl/reorgs_handling.md) suggests delaying grants of
+  high-value secrets until finality on chains that reorganise; for a free test-token game we chose instant play.
+- The contract has no owner and no proxy. The cUSDTMock token itself is Zama's upgradeable wrapper.
+- Encrypted randomness cannot be simulated with `eth_call`, so `start()` is sent with a hand-set gas limit (8M; it
+  uses about 4.7M on Sepolia).
+
+## Measured on Sepolia
+
+Hour-1 smoke test (`docs/SMOKE.md`): `start()`-equivalent sealing 3.2M-4.2M gas in one transaction; a round is about
+10 s to mine plus 3-12 s to decrypt for the player; a 12-value public decryption takes about 4.5 s and its proof is
+accepted by `FHE.checkSignatures`; a full game costs about 0.0000002 ETH in gas at current Sepolia fees.
+
+Latest `scripts/play-sepolia.ts` runs (game ids on the deployed contract):
+
+| Game | Path | start() gas | Paid | Audit | Wall time |
+|---|---|---|---|---|---|
+| #1 | kept case 4 (100.00), Lie Detector in round 2 (truth) | 4,695,639 | 80.00 cUSDT | exact, paid in full, offers match | 165 s |
+| #2 | deal at offer 2 (36.17), Lie Detector in round 1 (truth) | 4,597,715 | 28.93 cUSDT | exact, paid in full, offers match | 117 s |
+
+Gas per step: `pickAndOpen` 1.33M, `open` 0.98M / 0.84M, `lieDetector` 0.18M, `deal`/`keepCase` 2.66M (includes
+the confidential transfer), `publishAudit` 1.07M. Raw logs with tx hashes: `docs/runs/`.
+
+## Tests
+
+Hardhat in FHEVM mock mode: `npm test` (about 2 minutes).
+
+| Group | What |
+|---|---|
+| Sorting network | the 19 comparators sort all 256 binary inputs |
+| Permutation | 200 deals; every decrypted board is exactly the prize table |
+| Banker differential | 40 random games (120 offers): every encrypted offer equals `BankerMath` on the decrypted inputs; 9 named edge cases (`kept * n == sum`, floor rounding, bluff on/off in each round, 0.01 kept); the fee on 0.01; overflow constants |
+| Access rules | the kept case and every unopened case are unreadable by the player, a stranger, the deployer and the token until settle; opened cases and offers readable by the player only; a bluff bit only after `lieDetector()`, only that round, only once; board and paid amount public after settle |
+| State machine | every illegal move reverts (order, counts, duplicates, kept/opened cases, other addresses, anything after settle) |
+| Full games | deal at offer 1, 2, 3 and open-own-case, with and without the Lie Detector: the player's cUSDT balance rises by exactly `BankerMath.payout`; points-only table |
+| Audit | a correct proof fills the audit and recomputes every offer; wrong values, reordered handles, another game's proof and a second call all revert |
+| Events | no log of a full game carries a prize, an offer or a payout in clear |
+| Funds | `start` reverts below 250 of budget; a stranger can fund; budget after audit = funded - paid; a forfeit releases at once and its 11-value audit works; `expire` only after 24 h |
+
+## Versions (pinned exactly)
+
+`@fhevm/solidity` 0.13.4, `@fhevm/hardhat-plugin` 0.13.0-1, `@fhevm/sdk` 0.13.9, `@zama-fhe/sdk` 3.9.2,
+`@openzeppelin/confidential-contracts` 0.5.3, `@openzeppelin/contracts` 5.6.1, `ethers` 6.17.0, Hardhat 2.28.6,
+solc 0.8.27. The template's original pair (`@fhevm/hardhat-plugin` 0.4.2) does not accept the 0.13.4 config in mock
+mode; the 0.13.0-1 plugin does, and the 0.13.4 Sepolia addresses match the SDK's `sepolia` preset. Details in
+`docs/SMOKE.md`.
+
+## Run it
+
+```bash
+npm ci
+npm test                                   # mock mode
+PRIVATE_KEY=... npx hardhat run --network sepolia scripts/play-sepolia.ts   # a real game on Sepolia
+PRIVATE_KEY=... npx hardhat run --network sepolia scripts/deploy.ts         # your own table
+python3 scripts/ev.py                      # strategy values
+```
+
+Started from Zama's `fhevm-hardhat-template`. License: BSD-3-Clause-Clear.
