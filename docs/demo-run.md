@@ -2,7 +2,8 @@
 
 ## Before recording (10 minutes)
 
-0. Use the hosted app: https://sealed-case.pages.dev. Instant play needs no wallet; check the judges' box shows the
+0. Use the hosted app: https://sealed-case.pages.dev and record in **instant mode** (no wallet popups; MetaMask
+   currently labels the new pages.dev domain as unsafe on its connect screen, which must not be on camera). Instant play needs no wallet; check the judges' box shows the
    gas drip as up (or `curl https://sealed-case-drip.tailcdec7a.ts.net/health`).
 1. Relayer and chain up: open the app; the judges' box status line must say the relayer is reachable. Check
    https://sepolia.etherscan.io loads.
