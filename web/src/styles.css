@@ -1322,14 +1322,14 @@ b {
 }
 .bstats-scale {
   position: relative;
-  height: 34px;
-  margin: 8px 0 2px;
+  height: 44px;
+  margin: 6px 0 2px;
 }
 .bstats-track,
 .bstats-you {
   position: absolute;
   left: 0;
-  top: 4px;
+  top: 18px;
   height: 8px;
   border-radius: 4px;
 }
@@ -1342,7 +1342,7 @@ b {
 }
 .bstats-ref {
   position: absolute;
-  top: 0;
+  top: 14px;
   width: 2px;
   height: 16px;
   margin-left: -1px;
@@ -1356,12 +1356,13 @@ b {
   color: var(--muted);
   transform: translateX(-50%);
 }
-/* 51.66 and 55.13 sit close: label the first to its left and the second to its right */
+/* 51.66, 55.13 and 66.07 sit close: coin flip below and to the left, never deal above, best reader below */
 .bstats-ref-0 span {
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% + 1px));
 }
 .bstats-ref-1 span {
-  transform: translateX(0);
+  top: auto;
+  bottom: 17px;
 }
 .bstats-last {
   display: flex;

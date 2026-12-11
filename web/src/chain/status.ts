@@ -84,8 +84,8 @@ export async function ensureGas(address: Address, onStatus: (line: string) => vo
   const start = await publicClient.getBalance({ address });
   if (start >= need) return;
   onStatus("Getting free test gas…");
-  const r = await claimDrip(address);
-  onStatus(`Getting free test gas… ${r.amount ? `${r.amount} ETH on its way` : "sent"}`);
+  await claimDrip(address);
+  onStatus("Free test gas on its way…");
   for (let i = 0; i < 60; i++) {
     await sleep(2000);
     const bal = await publicClient.getBalance({ address }).catch(() => start);
