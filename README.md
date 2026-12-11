@@ -191,9 +191,12 @@ Audit handle order is fixed: `value0..value7, bluff0..bluff2, paid` (11 handles 
 - ERC-7984 moves 0 instead of reverting on a short balance, so the contract stores the amount the token says it moved
   and the audit compares it with the recomputed payout (`paidInFull`).
 - **Gas drip** (`drip/server.mjs`, https://sealed-case-drip.tailcdec7a.ts.net): a separate wallet with a small
-  balance (0.015 Sepolia ETH) sends each throwaway key enough gas for about five games, sized from the live fee and
-  capped at 0.002 ETH. One claim per address ever, three per network address per day, 200 per day in total; it
-  skips addresses that already have enough. Its key is not the deployer's and has no role in the contract.
+  balance (0.015 Sepolia ETH) sends each throwaway key enough gas for five games, priced with the same fee formula
+  as the app and capped at 0.002 ETH (above that it sends nothing and says gas prices are too high). One claim per
+  address per day, and a later one only when the address can no longer pay for a game; three per network address
+  (IPv6: per /64) per day; 200 per day in total. Every limit is reserved before any network call, so a burst cannot
+  overrun it. It logs a warning and its health check says `low` below 0.003 ETH. Its key is not the deployer's and
+  has no role in the contract.
 - A free table can be farmed by bots; on a test token that is a refill, not a loss. An entry fee would plug in at
   `start()` as a `confidentialTransferFrom` from the player.
 
@@ -212,7 +215,7 @@ Audit handle order is fixed: `value0..value7, bluff0..bluff2, paid` (11 handles 
   (https://docs.zama.org/protocol/solidity-guides/smart-contract/acl/reorgs_handling.md) suggests delaying grants of
   high-value secrets until finality on chains that reorganise; for a free test-token game we chose instant play.
 - **Instant play keys live in your browser** (`localStorage`). Anyone with access to that browser profile can spend
-  that key's test prizes; "Show key" lets you move them to a real wallet. It is a convenience for a test network,
+  that key's test prizes; "Download key file" lets you move them to a real wallet. It is a convenience for a test network,
   not a custody model.
 - The contract has no owner and no proxy. The cUSDTMock token itself is Zama's upgradeable wrapper.
 - Encrypted randomness cannot be simulated with `eth_call`, so `start()` is sent with a hand-set gas limit (8M; it
