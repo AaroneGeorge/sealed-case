@@ -97,6 +97,13 @@ export function Lobby(p: Props) {
             </button>
           )}
         </div>
+        {signer?.kind === "injected" && !waiting && (
+          <p className="muted-line">
+            <button className="btn-link" onClick={onInstant}>
+              Play instantly instead (no wallet)
+            </button>
+          </p>
+        )}
         {!hasWallet && !connected && (
           <p className="muted-line">No browser wallet here? Play instantly: nothing to install.</p>
         )}
