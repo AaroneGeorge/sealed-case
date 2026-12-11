@@ -1,0 +1,53 @@
+{
+  "startedAt": "2026-12-11T11:45:03.543Z",
+  "deployGas": "13756851",
+  "smoke": "0x09F7102D86a7968b9118CF3f592c9600f856a15A",
+  "rounds": [
+    {
+      "sealGas": "4244872",
+      "sealMs": 10354,
+      "sealFeeEth": "0.000000059071638752",
+      "openGas": "967300",
+      "openMs": 9653,
+      "openFeeEth": "0.0000000123079252",
+      "decryptMs": 6423,
+      "decryptAttempts": 1,
+      "roundMs": 16076
+    },
+    {
+      "sealGas": "3167756",
+      "sealMs": 9806,
+      "sealFeeEth": "0.000000039384710348",
+      "openGas": "869380",
+      "openMs": 9606,
+      "openFeeEth": "0.0000000099587479",
+      "decryptMs": 5170,
+      "decryptAttempts": 1,
+      "roundMs": 14776
+    },
+    {
+      "sealGas": "3167752",
+      "sealMs": 18296,
+      "sealFeeEth": "0.000000034351102688",
+      "openGas": "869380",
+      "openMs": 9533,
+      "openFeeEth": "0.00000000899895238",
+      "decryptMs": 4957,
+      "decryptAttempts": 1,
+      "roundMs": 14490
+    }
+  ],
+  "settle": {
+    "gas": "1501261",
+    "publicDecryptMs": 4322,
+    "publishGas": "883684",
+    "ok": true
+  },
+  "token": {
+    "ok": true,
+    "fundGas": "939794",
+    "payGas": "1259261",
+    "paid": "52161600"
+  },
+  "ethSpent": "0.000000384552470779"
+}
