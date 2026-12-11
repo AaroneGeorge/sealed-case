@@ -237,9 +237,9 @@ contract SealedCase is ZamaEthereumConfig, TableTreasury {
 
     function handlesOf(
         uint256 id
-    ) external view returns (bytes32[8] memory values, bytes32[3] memory bluffs, bytes32[3] memory offers, bytes32 paid) {
+    ) external view returns (bytes32[8] memory cases, bytes32[3] memory bluffs, bytes32[3] memory offers, bytes32 paid) {
         Game storage g = games[id];
-        for (uint256 i = 0; i < BankerMath.CASES; i++) values[i] = FHE.toBytes32(g.value[i]);
+        for (uint256 i = 0; i < BankerMath.CASES; i++) cases[i] = FHE.toBytes32(g.value[i]);
         for (uint256 r = 0; r < BankerMath.ROUNDS; r++) {
             bluffs[r] = FHE.toBytes32(g.bluff[r]);
             offers[r] = FHE.toBytes32(g.offer[r]);
