@@ -40,7 +40,8 @@ export function Lobby({ g, connected, hasWallet, onConnect, connectError, budget
             <b>The banker makes an offer.</b> High offer = he thinks your case is above average. 1 call in 4 is a bluff.
           </li>
           <li>
-            <b>Deal, or no deal.</b> Once a game, the Lie Detector tells you if he is bluffing, for 20 % of your winnings.
+            <b>Deal, or no deal.</b> Once a game, the Lie Detector tells you if he is bluffing, for 20 % of your
+            winnings.
           </li>
         </ol>
         <p className="numbers">
@@ -72,11 +73,11 @@ export function Lobby({ g, connected, hasWallet, onConnect, connectError, budget
         {!hasWallet && <p className="err">No browser wallet found. Install MetaMask, then reload this page.</p>}
         {connectError && <p className="err">{connectError}</p>}
         <TxStatus tx={g.tx?.state === "error" ? g.tx : null} />
-        <p className="free">Free to play: no stake, no token setup. Prizes are paid in confidential cUSDT on Sepolia.</p>
       </div>
 
       <aside className="judges">
         <h3>For judges: 3 steps</h3>
+        <p className="free">Free to play: no stake, no token setup. Prizes are paid in confidential cUSDT on Sepolia.</p>
         <ol>
           <li>
             Get a little Sepolia ETH (a full game costs well under 0.001):{" "}

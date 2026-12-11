@@ -27,7 +27,16 @@ export const GAS = {
 } as const;
 
 /** Prizes in cUSDT base units (6 decimals): 0.01, 1, 5, 10, 25, 50, 100, 250. */
-export const PRIZES: readonly bigint[] = [10_000n, 1_000_000n, 5_000_000n, 10_000_000n, 25_000_000n, 50_000_000n, 100_000_000n, 250_000_000n];
+export const PRIZES: readonly bigint[] = [
+  10_000n,
+  1_000_000n,
+  5_000_000n,
+  10_000_000n,
+  25_000_000n,
+  50_000_000n,
+  100_000_000n,
+  250_000_000n,
+];
 export const TOTAL = PRIZES.reduce((a, b) => a + b, 0n); // 441.01
 export const CASES = 8;
 /** Cases opened in rounds 1, 2, 3. */

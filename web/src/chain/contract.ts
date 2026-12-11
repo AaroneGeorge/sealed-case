@@ -2,6 +2,7 @@
 import {
   createPublicClient,
   encodeFunctionData,
+  formatLog,
   http,
   parseEventLogs,
   type Address,
@@ -120,7 +121,8 @@ async function getLogsChunked(from: bigint, args: { id?: bigint; player?: Addres
   const latest = await publicClient.getBlockNumber();
   const out: Awaited<ReturnType<typeof publicClient.getLogs>> = [];
   const ranges: [bigint, bigint][] = [];
-  for (let a = from; a <= latest; a += MAX_RANGE + 1n) ranges.push([a, a + MAX_RANGE > latest ? latest : a + MAX_RANGE]);
+  for (let a = from; a <= latest; a += MAX_RANGE + 1n)
+    ranges.push([a, a + MAX_RANGE > latest ? latest : a + MAX_RANGE]);
   if (newestFirst) ranges.reverse();
   for (const [fromBlock, toBlock] of ranges) {
     const topics: (Hex | null)[] = [];
@@ -138,7 +140,7 @@ async function getLogsChunked(from: bigint, args: { id?: bigint; player?: Addres
         },
       ],
     });
-    out.push(...(logs as never[]));
+    out.push(...(logs as never[]).map((l) => formatLog(l) as never));
     if (newestFirst && out.length) break;
   }
   return out;
@@ -162,7 +164,12 @@ export async function readGameEvents(id: bigint, fromBlock: bigint): Promise<Gam
         ev.lie = { round: l.args.round, tx: l.transactionHash };
         break;
       case "Settled":
-        ev.settled = { block: l.blockNumber, tx: l.transactionHash, endRound: l.args.endRound, forfeited: l.args.forfeited };
+        ev.settled = {
+          block: l.blockNumber,
+          tx: l.transactionHash,
+          endRound: l.args.endRound,
+          forfeited: l.args.forfeited,
+        };
         break;
       case "Audited":
         ev.audited = {
@@ -211,11 +218,32 @@ function plainError(e: unknown): TxError {
 }
 
 /**
+ * Fees from the chain's own numbers (4x the base fee as headroom), so the wallet does not hold back its own,
+ * much larger default for a hand-set 8M gas limit. A player with a few faucet drops can then start a game.
+ */
+async function suggestFees(): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint } | object> {
+  try {
+    const [block, tip] = await Promise.all([publicClient.getBlock(), publicClient.estimateMaxPriorityFeePerGas()]);
+    if (block.baseFeePerGas === null) return {};
+    const priority = tip * 2n > 100_000n ? tip * 2n : 100_000n;
+    return { maxFeePerGas: block.baseFeePerGas * 4n + priority, maxPriorityFeePerGas: priority };
+  } catch {
+    return {}; // let the wallet decide
+  }
+}
+
+/**
  * Sends one call with a hand-set gas limit and waits for it to be mined.
  * `onHash` fires as soon as the wallet returns the hash, so the screen can link the transaction at once.
  */
-async function send(signer: GameSigner, data: Hex, gas: bigint, onHash?: (h: Hex) => void): Promise<TransactionReceipt> {
+async function send(
+  signer: GameSigner,
+  data: Hex,
+  gas: bigint,
+  onHash?: (h: Hex) => void,
+): Promise<TransactionReceipt> {
   await signer.ensureChain();
+  const fees = await suggestFees();
   let hash: Hex;
   try {
     hash = await signer.walletClient.sendTransaction({
@@ -224,6 +252,7 @@ async function send(signer: GameSigner, data: Hex, gas: bigint, onHash?: (h: Hex
       to: GAME_ADDRESS,
       data,
       gas,
+      ...fees,
     });
   } catch (e) {
     throw plainError(e);

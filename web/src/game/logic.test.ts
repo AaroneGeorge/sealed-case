@@ -35,6 +35,8 @@ describe("fmt", () => {
     expect(fmt(22n * U)).toBe("22.00");
     expect(fmt(28_934_999n)).toBe("28.93");
     expect(fmt(-3_500_000n)).toBe("-3.50");
+    expect(fmt(8_000n)).toBe("0.008"); // 0.01 after the 20 % Lie Detector fee
+    expect(fmt(2_573_333n)).toBe("2.57");
   });
 });
 

@@ -66,11 +66,17 @@ export interface GameData {
 }
 
 const FLIP_MS = 1200;
-const emptyPrivate = (): PrivateValues => ({ seen: new Map(), shown: new Set(), offers: [undefined, undefined, undefined] });
+const emptyPrivate = (): PrivateValues => ({
+  seen: new Map(),
+  shown: new Set(),
+  offers: [undefined, undefined, undefined],
+});
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const lastKey = (a: string) => `sealedcase:last:${a.toLowerCase()}`;
 const errText = (e: unknown) =>
-  e instanceof TxError ? e.message : ((e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? String(e));
+  e instanceof TxError
+    ? e.message
+    : ((e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? String(e));
 
 export function useGame(signer: GameSigner | null) {
   const [screen, setScreen] = useState<Screen>("lobby");
@@ -284,7 +290,10 @@ export function useGame(signer: GameSigner | null) {
 
   /** Runs one transaction with a status line; returns the receipt block, or null if it failed. */
   const step = useCallback(
-    async (label: string, run: (onHash: (h: Hex) => void) => Promise<{ blockNumber: bigint; transactionHash: Hex }>) => {
+    async (
+      label: string,
+      run: (onHash: (h: Hex) => void) => Promise<{ blockNumber: bigint; transactionHash: Hex }>,
+    ) => {
       if (busy.current) return null;
       busy.current = true;
       setTx({ label, state: "doing" });

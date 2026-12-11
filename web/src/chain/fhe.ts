@@ -54,7 +54,9 @@ export async function decryptPrivate(
   contract: Address = GAME_ADDRESS,
 ): Promise<Record<Hex, bigint | boolean>> {
   if (!handles.length) return {};
-  const r = await sdkFor(signer).decryption.decryptValues(handles.map((h) => ({ encryptedValue: h, contractAddress: contract })));
+  const r = await sdkFor(signer).decryption.decryptValues(
+    handles.map((h) => ({ encryptedValue: h, contractAddress: contract })),
+  );
   const out: Record<Hex, bigint | boolean> = {};
   for (const h of handles) {
     const v = r[h];

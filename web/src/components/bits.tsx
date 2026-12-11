@@ -40,7 +40,17 @@ export function CountUp({ to, ms = 1100, from }: { to: number; ms?: number; from
 
 const ICON: Record<StepState, string> = { todo: "", doing: "", done: "✓", error: "!" };
 
-export function StepRow({ state, label, hash, children }: { state: StepState; label: string; hash?: string; children?: ReactNode }) {
+export function StepRow({
+  state,
+  label,
+  hash,
+  children,
+}: {
+  state: StepState;
+  label: string;
+  hash?: string;
+  children?: ReactNode;
+}) {
   return (
     <div className={`step step-${state}`}>
       <span className="step-dot">{state === "doing" ? <Spinner /> : ICON[state]}</span>
@@ -59,7 +69,11 @@ export function TxStatus({ tx }: { tx: TxLine | null }) {
   if (!tx) return null;
   return (
     <div className="txstatus">
-      <StepRow state={tx.state} label={tx.state === "doing" && !tx.hash ? `${tx.label}: confirm in your wallet` : tx.label} hash={tx.hash} />
+      <StepRow
+        state={tx.state}
+        label={tx.state === "doing" && !tx.hash ? `${tx.label}: confirm in your wallet` : tx.label}
+        hash={tx.hash}
+      />
       {tx.error && <div className="err">{tx.error}</div>}
     </div>
   );
@@ -90,7 +104,15 @@ export function DecryptStatus({
         </div>
       ) : (
         <StepRow
-          state={line.state === "working" ? "doing" : line.state === "ok" ? "done" : line.state === "error" ? "error" : "todo"}
+          state={
+            line.state === "working"
+              ? "doing"
+              : line.state === "ok"
+                ? "done"
+                : line.state === "error"
+                  ? "error"
+                  : "todo"
+          }
           label={line.label}
         >
           {line.state !== "working" && (

@@ -25,13 +25,21 @@ export interface AuditData {
 
 export const KEEP_CASE = 4;
 
-/** cUSDT base units (6 decimals) to "22.00". Values under one cent keep two decimals of cents ("0.01"). */
+/**
+ * cUSDT base units (6 decimals) to "22.00" (rounded to cents). Amounts under 1 that are not whole cents keep
+ * their exact digits ("0.008"), so a small payout after the Lie Detector fee is not shown rounded up.
+ */
 export function fmt(x: bigint | undefined | null): string {
   if (x === undefined || x === null) return "?";
   const neg = x < 0n;
   const a = neg ? -x : x;
-  const cents = (a + 5_000n) / 10_000n; // round half up to cents
-  const s = `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+  let s: string;
+  if (a < 1_000_000n && a % 10_000n !== 0n) {
+    s = `0.${String(a).padStart(6, "0").replace(/0+$/, "")}`;
+  } else {
+    const cents = (a + 5_000n) / 10_000n; // round half up to cents
+    s = `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+  }
   return neg ? `-${s}` : s;
 }
 
@@ -81,11 +89,16 @@ export function roundsPlayed(roundMask: readonly number[]): number {
 /** Chip 1: the Dealt event (the shuffle) is in an earlier block than the player's first pick. */
 export function chipSealedBefore(dealtBlock?: bigint, pickBlock?: bigint): Chip {
   const title = "Sealed before you chose";
-  if (dealtBlock === undefined) return { state: "pending", title, detail: "Waiting for the cases to be sealed on chain." };
+  if (dealtBlock === undefined)
+    return { state: "pending", title, detail: "Waiting for the cases to be sealed on chain." };
   if (pickBlock === undefined)
     return { state: "pending", title, detail: `Sealed in block ${dealtBlock}. Checked once you pick your cases.` };
   return dealtBlock < pickBlock
-    ? { state: "ok", title, detail: `Sealed in block ${dealtBlock}, you picked in block ${pickBlock}: the shuffle came first.` }
+    ? {
+        state: "ok",
+        title,
+        detail: `Sealed in block ${dealtBlock}, you picked in block ${pickBlock}: the shuffle came first.`,
+      }
     : { state: "bad", title, detail: `Sealed in block ${dealtBlock}, but your pick is in block ${pickBlock}.` };
 }
 
@@ -107,10 +120,23 @@ export function chipStayedSealed(readings: readonly boolean[]): Chip {
 export function chipCheckedOnChain(audit: AuditData | null | undefined): Chip {
   const title = "Checked on chain";
   if (!audit)
-    return { state: "pending", title, detail: "Waiting for the proof from Zama's decryption network to be checked on chain." };
-  if (!audit.exact) return { state: "bad", title, detail: "The audit found that the eight cases did not hold every prize exactly once." };
+    return {
+      state: "pending",
+      title,
+      detail: "Waiting for the proof from Zama's decryption network to be checked on chain.",
+    };
+  if (!audit.exact)
+    return {
+      state: "bad",
+      title,
+      detail: "The audit found that the eight cases did not hold every prize exactly once.",
+    };
   if (!audit.paidInFull)
-    return { state: "bad", title, detail: "The audit found that the payout differs from the contract's own recomputation." };
+    return {
+      state: "bad",
+      title,
+      detail: "The audit found that the payout differs from the contract's own recomputation.",
+    };
   return {
     state: "ok",
     title,
@@ -139,7 +165,11 @@ export function chipWhatYouSaw(
   });
   if (wrong.length) return { state: "bad", title, detail: `Mismatch on ${wrong.join(", ")}.` };
   if (compared === 0)
-    return { state: "pending", title, detail: "Nothing was decrypted in this browser, so there is nothing to compare." };
+    return {
+      state: "pending",
+      title,
+      detail: "Nothing was decrypted in this browser, so there is nothing to compare.",
+    };
   return {
     state: "ok",
     title,

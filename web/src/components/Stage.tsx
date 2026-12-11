@@ -16,7 +16,13 @@ export function Sealing({ g }: { g: GameApi }) {
       <h2 className="stage-title">Sealing 8 cases with on-chain encrypted randomness</h2>
       <CaseGrid>
         {ALL.map((i) => (
-          <Case key={i} index={i} look={g.tx?.hash || dealt ? "locking" : "sealed"} flipped={false} lockDelay={0.35 + i * 0.45} />
+          <Case
+            key={i}
+            index={i}
+            look={g.tx?.hash || dealt ? "locking" : "sealed"}
+            flipped={false}
+            lockDelay={0.35 + i * 0.45}
+          />
         ))}
       </CaseGrid>
       <div className="panel">
@@ -94,10 +100,11 @@ export function Play({ g }: { g: GameApi }) {
   const lieUsedEarlier = view.lieRound !== 0 && view.lieRound !== round;
 
   let headline = "";
-  if (picking) headline = keep === null ? "Tap the case you keep" : `Now tap ${need} cases to open (${sel.length}/${need})`;
+  if (picking)
+    headline = keep === null ? "Tap the case you keep" : `Now tap ${need} cases to open (${sel.length}/${need})`;
   else if (choosing) headline = `No deal. Tap ${need} more case${need > 1 ? "s" : ""} to open (${sel.length}/${need})`;
   else if (showBanker) headline = round === 3 ? "Last call" : `The banker calls: offer ${round}`;
-  else if (round) headline = g.flipping ? "Opening, for your eyes only" : "The phone is ringing...";
+  else if (round) headline = g.flipping || !allShown ? "Opening, for your eyes only" : "The phone is ringing...";
 
   return (
     <section className="stage">
@@ -111,7 +118,14 @@ export function Play({ g }: { g: GameApi }) {
       </div>
       <CaseGrid>
         {ALL.map((i) => (
-          <Case key={i} index={i} look={look(i)} value={p.seen.get(i)} flipped={opened.has(i) && p.shown.has(i)} onClick={canTap(i) ? () => tap(i) : undefined} />
+          <Case
+            key={i}
+            index={i}
+            look={look(i)}
+            value={p.seen.get(i)}
+            flipped={opened.has(i) && p.shown.has(i)}
+            onClick={canTap(i) ? () => tap(i) : undefined}
+          />
         ))}
       </CaseGrid>
 
@@ -134,13 +148,14 @@ export function Play({ g }: { g: GameApi }) {
         )}
 
         {/* Opening: step 1 on chain, step 2 decrypting, then the flips */}
-        {!showBanker && (g.tx?.state === "doing" || g.tx?.state === "error" || g.decrypt.state !== "ok" || g.flipping) && (
-          <div className="steps">
-            <TxStatus tx={g.tx} />
-            <DecryptStatus line={g.decrypt} onPermit={g.actions.decryptNow} onAgain={g.actions.decryptAgain} />
-            {g.flipping && <StepRow state="doing" label="Opening the cases one at a time" />}
-          </div>
-        )}
+        {!showBanker &&
+          (g.tx?.state === "doing" || g.tx?.state === "error" || g.decrypt.state !== "ok" || g.flipping) && (
+            <div className="steps">
+              <TxStatus tx={g.tx} />
+              <DecryptStatus line={g.decrypt} onPermit={g.actions.decryptNow} onAgain={g.actions.decryptAgain} />
+              {g.flipping && <StepRow state="doing" label="Opening the cases one at a time" />}
+            </div>
+          )}
 
         {showBanker && (
           <div className={`banker${stamp ? ` banker-${stamp.toLowerCase()}` : ""}`}>
@@ -153,8 +168,8 @@ export function Play({ g }: { g: GameApi }) {
             </div>
             {read && (
               <p className="banker-read">
-                Banker&apos;s read: your case is <b className={`read-${read.toLowerCase()}`}>{read}</b> the average of what is
-                left
+                Banker&apos;s read: your case is <b className={`read-${read.toLowerCase()}`}>{read}</b> the average of
+                what is left
               </p>
             )}
             <p className="banker-rule">High offer = he thinks your case is above average. 1 call in 4 is a bluff.</p>
@@ -184,13 +199,17 @@ export function Play({ g }: { g: GameApi }) {
                 </button>
               )}
             </div>
-            {(g.tx?.state === "doing" || g.tx?.state === "error" || (g.decrypt.state !== "ok" && g.decrypt.state !== "idle")) && (
+            {(g.tx?.state === "doing" ||
+              g.tx?.state === "error" ||
+              (g.decrypt.state !== "ok" && g.decrypt.state !== "idle")) && (
               <div className="steps">
-                <TxStatus tx={g.tx} />
-                <DecryptStatus line={g.decrypt} onPermit={g.actions.decryptNow} onAgain={g.actions.decryptAgain} />
+                {(g.tx?.state === "doing" || g.tx?.state === "error") && <TxStatus tx={g.tx} />}
+                {g.decrypt.state !== "ok" && (
+                  <DecryptStatus line={g.decrypt} onPermit={g.actions.decryptNow} onAgain={g.actions.decryptAgain} />
+                )}
               </div>
             )}
-            {g.decrypt.state === "ok" && (
+            {g.decrypt.state === "ok" && g.tx?.state !== "doing" && (
               <button className="btn-link small" onClick={g.actions.decryptAgain}>
                 Decrypt again
               </button>

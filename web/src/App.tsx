@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { readBudget } from "./chain/contract";
 import { pingRelayer, type RelayerStatus } from "./chain/fhe";
-import { connectInjected, hasInjectedWallet, injectedChainId, injectedProvider, reconnectInjected, type GameSigner } from "./chain/signer";
+import {
+  connectInjected,
+  hasInjectedWallet,
+  injectedChainId,
+  injectedProvider,
+  reconnectInjected,
+  type GameSigner,
+} from "./chain/signer";
 import { CHAIN_ID, GAME_ADDRESS, LOW_BUDGET, addressUrl } from "./config";
 import {
   chipCheckedOnChain,
@@ -27,7 +34,9 @@ export default function App() {
 
   // Silent reconnect, and follow the wallet's account and network.
   useEffect(() => {
-    void reconnectInjected().then(setSigner).catch(() => {});
+    void reconnectInjected()
+      .then(setSigner)
+      .catch(() => {});
     const eth = injectedProvider();
     if (!eth?.on) return;
     const onAccounts = () => void reconnectInjected().then(setSigner);
@@ -41,6 +50,10 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (signer) setConnectError(null);
+  }, [signer]);
+
   const connect = useCallback(async () => {
     setConnectError(null);
     try {
@@ -53,7 +66,10 @@ export default function App() {
 
   // Table budget (lobby and after each game) and the relayer ping (every minute).
   useEffect(() => {
-    if (g.screen === "lobby" || g.screen === "result") void readBudget().then(setBudget).catch(() => {});
+    if (g.screen === "lobby" || g.screen === "result")
+      void readBudget()
+        .then(setBudget)
+        .catch(() => {});
   }, [g.screen]);
   useEffect(() => {
     const ping = () => void pingRelayer().then(setRelayer);
@@ -104,8 +120,8 @@ export default function App() {
 
       {relayer && !relayer.ok && (
         <div className="banner banner-warn">
-          Zama&apos;s decryption network is not answering right now. Your game is safe on chain; decrypts work again when it is
-          back. Every decrypt has a &quot;Decrypt again&quot; button.
+          Zama&apos;s decryption network is not answering right now. Your game is safe on chain; decrypts work again
+          when it is back. Every decrypt has a &quot;Decrypt again&quot; button.
         </div>
       )}
       {budget !== null && budget < LOW_BUDGET && (
