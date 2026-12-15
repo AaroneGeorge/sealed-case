@@ -3111,3 +3111,175 @@ body::before {
   font-size: 9px;
   padding: 2px 4px;
 }
+
+/* ================================================================ gold game-show palette: gold, black, blue */
+:root {
+  --red: #e2ad2b;
+  --gold: #e2ad2b;
+  --gold2: #f6d36b;
+  --felt: #10141f;
+  --blue: #1f5fbf;
+}
+body {
+  background: radial-gradient(ellipse 90% 70% at 50% 0%, #2a2210 0%, #15110a 55%, #0b0906 100%);
+  background-attachment: fixed;
+}
+.how li::after,
+.host-box::after {
+  content: none;
+  display: none;
+}
+.top::after {
+  background: repeating-linear-gradient(90deg, var(--gold) 0 28px, #0b0906 28px 56px);
+}
+.brand span,
+.title span {
+  color: var(--gold);
+}
+.stage-head {
+  border-left-color: var(--gold);
+  background: linear-gradient(90deg, rgba(226, 173, 43, 0.16), transparent 85%);
+}
+.nav-link.is-on {
+  color: var(--gold2);
+  background: rgba(226, 173, 43, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(226, 173, 43, 0.5);
+}
+
+/* prize board: blue for the low half, gold for the high half, black frets */
+.prizes {
+  background: #0b0906;
+  box-shadow: inset 0 0 0 2px #6b5418, 0 5px 0 #000;
+}
+.prizes .prize,
+.prizes .prize:nth-child(odd),
+.prizes .prize:nth-child(even) {
+  border-bottom: 3px solid #0b0906;
+}
+.prizes-low .prize,
+.prizes-low .prize:nth-child(odd),
+.prizes-low .prize:nth-child(even) {
+  background: linear-gradient(180deg, #2f74d6, #1a4f9e);
+  color: #fff;
+}
+.prizes-high .prize,
+.prizes-high .prize:nth-child(odd),
+.prizes-high .prize:nth-child(even) {
+  background: linear-gradient(180deg, #f8dc7a, #d9a21f);
+  color: #1a1200;
+}
+.prizes .prize.prize-struck {
+  background: #16130d;
+  color: rgba(244, 232, 212, 0.25);
+}
+.prize-struck::after {
+  color: #ff8a8a;
+  border-color: rgba(255, 138, 138, 0.5);
+}
+
+/* cards: warm ivory with gold headings */
+.how li,
+.host-box,
+.profile-card,
+.profile-now,
+.host-box::before {
+  background: #fbf3dc;
+  border-color: #e0c98a;
+}
+.how li b,
+.how li::before,
+.host-name,
+.profile-card h3 {
+  color: #9a6d00;
+}
+.profile-card.is-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 5px 0 #000;
+}
+
+/* cases: silver with a gold band */
+.case-front {
+  background:
+    linear-gradient(180deg, transparent 0 84%, var(--gold) 84% 92%, transparent 92%),
+    linear-gradient(180deg, #f4f5f7, #c3c8d0);
+  border-color: #7d838d;
+}
+.case-handle,
+.case-lock {
+  border-color: #7d838d;
+  color: #7d838d;
+}
+.case-kept .case-front {
+  background:
+    linear-gradient(180deg, transparent 0 84%, #1a1200 84% 92%, transparent 92%),
+    linear-gradient(180deg, #f8dc7a, #d9a21f);
+}
+.case-back {
+  background: #10141f;
+  border-color: var(--gold);
+  color: var(--gold2);
+}
+.case-num {
+  color: #c9cfdb;
+}
+.case-tag-open {
+  background: #c62828;
+  border-color: #ff8a8a;
+}
+.case-selected .case-front {
+  box-shadow: 0 0 0 3px var(--gold2), 0 0 18px rgba(246, 211, 107, 0.5), 0 4px 0 #000;
+}
+
+/* black stage surfaces with gold chalk lines */
+.banker,
+.your-case {
+  background: #10141f;
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 8px #10141f,
+    inset 0 0 0 9.5px rgba(226, 173, 43, 0.55),
+    0 6px 0 #000;
+}
+.banker-amount {
+  color: var(--gold2);
+  text-shadow: 0 4px 0 #000;
+}
+.banker-label {
+  color: var(--gold);
+}
+.read-below {
+  background: #c62828;
+  border-color: #c62828;
+}
+
+/* chips: gold DEAL, black NO DEAL, blue lie detector */
+.btn-deal {
+  background: var(--gold);
+  color: #1a1200;
+  box-shadow: 0 5px 0 #8a6510;
+  outline-color: rgba(26, 18, 0, 0.4);
+}
+.btn-deal:hover:not(:disabled) {
+  background: var(--gold2);
+}
+.btn-nodeal {
+  background: #0b0906;
+  color: var(--gold2);
+  box-shadow: 0 5px 0 #000, inset 0 0 0 2px var(--gold);
+  outline-color: rgba(246, 211, 107, 0.5);
+}
+.btn-nodeal:hover:not(:disabled) {
+  background: #1d1810;
+}
+.banker .btn-lie {
+  background: var(--blue);
+  box-shadow: 0 4px 0 #0f3470;
+  color: #fff;
+}
+.banker .btn-lie small {
+  color: #dbe7ff;
+}
+.stamp-bluff {
+  color: #c62828;
+  border-color: #c62828;
+}
