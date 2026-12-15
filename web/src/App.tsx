@@ -13,24 +13,13 @@ import {
 } from "./chain/signer";
 import { DripRefused, dripHealth, ensureGas, pingRelayer, type DripStatus, type RelayerStatus } from "./chain/status";
 import { CHAIN_ID, GAME_ADDRESS, LOW_BUDGET, addressUrl } from "./config";
-import {
-  chipCheckedOnChain,
-  chipSealedBefore,
-  chipStayedSealed,
-  chipWhatYouSaw,
-  dealtMatches,
-  basisMatches,
-  fmt,
-  struckPrizes,
-} from "./game/logic";
+import { fmt, struckPrizes } from "./game/logic";
 import { useGame } from "./game/useGame";
-import { verifyRows } from "./game/verify";
 import { addResult, browserStats, parseResults, type BrowserResult } from "./game/stats";
 import { BrowserStatsPanel } from "./components/Stats";
 import { plainTxError } from "./game/plain";
-import { Chips, PrizeColumn } from "./components/bits";
-import { InstantBar } from "./components/InstantBar";
-import { VerifyDrawer } from "./components/Verify";
+import { PrizeColumn } from "./components/bits";
+import { Profile } from "./components/Profile";
 import { Lobby } from "./components/Lobby";
 import { Result } from "./components/Result";
 import { Play, Sealing } from "./components/Stage";
@@ -43,19 +32,38 @@ export interface GasState {
 
 const RESULTS_KEY = "sealedcase:results";
 
+type Page = "game" | "profile";
+const pageFromHash = (): Page => (window.location.hash === "#profile" ? "profile" : "game");
+
 export default function App() {
   // Instant mode comes back after a reload (same throwaway key); otherwise wait for the wallet.
   const [signer, setSigner] = useState<GameSigner | null>(() => (savedMode() === "burner" ? instantSigner() : null));
   const [gas, setGas] = useState<GasState>({ working: false });
   const [pendingStart, setPendingStart] = useState(false);
   const [drip, setDrip] = useState<DripStatus | null>(null);
-  const [drawer, setDrawer] = useState<number | null>(null);
+  const [page, setPageState] = useState<Page>(pageFromHash);
   const [results, setResults] = useState<BrowserResult[]>(() => parseResults(localStorage.getItem(RESULTS_KEY)));
   const [connectError, setConnectError] = useState<string | null>(null);
   const [wrongChain, setWrongChain] = useState(false);
   const [budget, setBudget] = useState<bigint | null>(null);
   const [relayer, setRelayer] = useState<RelayerStatus | null>(null);
   const g = useGame(signer);
+
+  const setPage = useCallback((next: Page) => {
+    setPageState(next);
+    const hash = next === "profile" ? "#profile" : "";
+    if (window.location.hash !== hash) history.pushState(null, "", hash || window.location.pathname);
+    window.scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    const onPop = () => setPageState(pageFromHash());
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("hashchange", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("hashchange", onPop);
+    };
+  }, []);
 
   // Silent reconnect, and follow the wallet's account and network (wallet mode only).
   useEffect(() => {
@@ -118,16 +126,24 @@ export default function App() {
     await g.actions.play();
   }, [signer, g.actions]);
 
-  const playInstantly = useCallback(() => {
+  /** Instant mode: make (or reuse) this browser's throwaway key and show it on the profile page. */
+  const goInstant = useCallback(() => {
     setConnectError(null);
     setGas({ working: false });
+    setPendingStart(false);
     setSigner(instantSigner());
-    setPendingStart(true);
-  }, []);
+    setPage("profile");
+  }, [setPage]);
 
-  // "Play instantly" starts the game once the new signer's resume check has run (an unfinished game wins).
+  /** "Play" from the profile page: back to the table, and start once the resume check has run. */
+  const playFromProfile = useCallback(() => {
+    setPage("game");
+    if (g.screen === "lobby") setPendingStart(true);
+  }, [setPage, g.screen]);
+
+  // A queued start runs once the signer's resume check has run (an unfinished game wins).
   useEffect(() => {
-    if (!pendingStart || signer?.kind !== "burner" || g.resuming) return;
+    if (!pendingStart || !signer || g.resuming) return;
     const t = setTimeout(() => {
       setPendingStart(false);
       if (g.screen === "lobby" && !g.busy) void startGame();
@@ -135,9 +151,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [pendingStart, signer, g.resuming, g.screen, g.busy, startGame]);
 
-  const switchToWallet = useCallback(() => {
-    chooseWallet();
-    setSigner(null);
+  const connectWallet = useCallback(() => {
     setPendingStart(false);
     setGas({ working: false });
     void connect();
@@ -161,40 +175,6 @@ export default function App() {
   }, []);
 
   const d = g.data;
-  const chips = useMemo(
-    () => [
-      chipSealedBefore(
-        d?.events.dealt?.block,
-        d?.events.opened.find((o) => o.round === 1)?.block,
-        dealtMatches(d?.events.dealt, d?.handles),
-      ),
-      chipStayedSealed(g.readings),
-      chipCheckedOnChain(g.audit),
-      chipWhatYouSaw(
-        g.priv.seen,
-        g.priv.offers,
-        g.audit,
-        basisMatches(d?.events.settled?.basis, d?.view.endRound ?? 0, d?.view.kept ?? 0, d?.handles),
-      ),
-    ],
-    [d, g.readings, g.audit, g.priv],
-  );
-  const rows = useMemo(() => {
-    const pick = d?.events.opened.find((o) => o.round === 1);
-    return verifyRows({
-      dealt: d?.events.dealt,
-      pick: pick && { block: pick.block, tx: pick.tx },
-      sealedMatch: dealtMatches(d?.events.dealt, d?.handles),
-      readings: g.readings,
-      audit: g.audit,
-      seen: g.priv.seen,
-      offers: g.priv.offers,
-      settled: d?.events.settled,
-      basisOk: basisMatches(d?.events.settled?.basis, d?.view.endRound ?? 0, d?.view.kept ?? 0, d?.handles),
-      paid: g.priv.paid,
-      kept: d?.view.kept ?? 0,
-    });
-  }, [d, g.readings, g.audit, g.priv]);
   // "This browser" stats: record each audited game once (an abandoned game counts as 0).
   useEffect(() => {
     if (!d || !g.audit || !d.events.audited) return;
@@ -222,9 +202,23 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <button className="brand" onClick={g.screen === "result" ? g.actions.toLobby : undefined}>
+        <button
+          className="brand"
+          onClick={() => {
+            setPage("game");
+            if (g.screen === "result") g.actions.toLobby();
+          }}
+        >
           Sealed <span>Case</span>
         </button>
+        <nav className="nav">
+          <button className={`nav-link ${page === "game" ? "is-on" : ""}`} onClick={() => setPage("game")}>
+            Game
+          </button>
+          <button className={`nav-link ${page === "profile" ? "is-on" : ""}`} onClick={() => setPage("profile")}>
+            Profile
+          </button>
+        </nav>
         <div className="top-right">
           {d && (
             <span className="counter" title="Transactions in this game">
@@ -232,18 +226,18 @@ export default function App() {
             </span>
           )}
           {signer ? (
-            <a className="who" href={addressUrl(signer.address)} target="_blank" rel="noreferrer">
+            <button className="who" onClick={() => setPage("profile")} title="Your profile">
+              {signer.kind === "burner" && <span className="who-mode">Instant</span>}
               {signer.address.slice(0, 6)}...{signer.address.slice(-4)}
-            </a>
+            </button>
           ) : (
-            <button className="btn btn-small" onClick={connect} disabled={!hasInjectedWallet()}>
-              Connect wallet
+            <button className="btn btn-small btn-gold" onClick={goInstant} title="Make a throwaway key: no wallet needed">
+              Instant mode
             </button>
           )}
         </div>
       </header>
 
-      {signer?.kind === "burner" && <InstantBar signer={signer} onUseWallet={switchToWallet} />}
       {relayer && !relayer.ok && (
         <div className="banner banner-warn">
           Zama&apos;s decryption network is not answering right now. Your game is safe on chain; decrypts work again
@@ -264,6 +258,27 @@ export default function App() {
         </div>
       )}
 
+      {page === "profile" ? (
+        <main className="main main-profile">
+          <div className="center">
+            <Profile
+              signer={signer}
+              hasWallet={hasInjectedWallet()}
+              wrongChain={wrongChain}
+              connectError={connectError}
+              budget={budget}
+              relayer={relayer}
+              drip={drip}
+              onInstant={goInstant}
+              onConnect={connectWallet}
+              onSwitchChain={() => {
+                if (signer) void signer.ensureChain().then(() => setWrongChain(false));
+              }}
+              onPlay={playFromProfile}
+            />
+          </div>
+        </main>
+      ) : (
       <main className={`main main-${g.screen}`}>
         <PrizeColumn side="low" struck={struck} />
         <div className="center">
@@ -272,14 +287,10 @@ export default function App() {
               g={g}
               signer={signer}
               hasWallet={hasInjectedWallet()}
-              onConnect={connect}
-              onInstant={playInstantly}
+              onConnect={() => setPage("profile")}
+              onSetup={() => setPage("profile")}
               onPlay={startGame}
               gas={gas}
-              connectError={connectError}
-              budget={budget}
-              relayer={relayer}
-              drip={drip}
             />
           )}
           {g.screen === "sealing" && <Sealing g={g} />}
@@ -288,12 +299,9 @@ export default function App() {
         </div>
         <PrizeColumn side="high" struck={struck} />
       </main>
+      )}
 
       <footer className="bottom">
-        {drawer !== null && (
-          <VerifyDrawer rows={rows} selected={drawer} onSelect={setDrawer} onClose={() => setDrawer(null)} />
-        )}
-        <Chips chips={chips} selected={drawer} onSelect={(i) => setDrawer(drawer === i ? null : i)} />
         <div className="foot">
           Sepolia ·{" "}
           <a href={addressUrl(GAME_ADDRESS)} target="_blank" rel="noreferrer">
