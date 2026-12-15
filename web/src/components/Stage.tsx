@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import { Phase } from "../chain/contract";
 import { LIE_FEE_PCT, OPENS, blockUrl } from "../config";
-import { averageLeft, bankerRead, maskToCases, whatIsLeft } from "../game/logic";
+import { averageLeft, bankerRead, fmt, maskToCases, whatIsLeft } from "../game/logic";
 import type { GameApi } from "../game/useGame";
 import { CountUp, DecryptStatus, StepRow, TxStatus } from "./bits";
 import { Case, CaseGrid, type CaseLook } from "./Cases";
+import { Host } from "./Host";
 
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -106,8 +107,29 @@ export function Play({ g }: { g: GameApi }) {
   else if (showBanker) headline = round === 3 ? "Last call" : `The banker calls: offer ${round}`;
   else if (round) headline = g.flipping || !allShown ? "Opening, for your eyes only" : "The phone is ringing...";
 
+  // What the host says: the banker's offer is read out as a negotiation.
+  let say = "";
+  if (picking)
+    say =
+      keep === null
+        ? "Welcome to the table! Pick the case you keep. Nobody knows what is inside it, not even me."
+        : `Good choice. Now open ${need} cases. Every one you open tells you what is NOT in yours.`;
+  else if (choosing) say = `No deal! Brave. Open ${need} more case${need > 1 ? "s" : ""} and let's see what he says next.`;
+  else if (showBanker && offer !== undefined) {
+    const amount = fmt(offer);
+    if (stamp === "BLUFF")
+      say = `The Lie Detector says... BLUFF! He is playing you. Still want his ${amount}?`;
+    else if (stamp === "TRUTH")
+      say = `The Lie Detector says he is telling the truth. ${amount} on the table. Does that change your mind?`;
+    else if (round === 3)
+      say = `Last call. The banker puts ${amount} on the table${read ? ` and says your case is ${read} average` : ""}. Take it, or open your own case?`;
+    else
+      say = `The banker is offering ${amount}.${read ? ` He reckons your case is ${read} the average.` : ""} But one call in four is a bluff... Deal, or no deal?`;
+  } else if (round) say = g.flipping || !allShown ? "Let's see what you knocked out..." : "Hold on... that's the banker on the line.";
+
   return (
     <section className="stage">
+      {say && <Host say={say} />}
       <div className="stage-head">
         <h2 className="stage-title">{headline}</h2>
         {!picking && (

@@ -5,6 +5,7 @@ import type { GasState } from "../App";
 import type { GameApi } from "../game/useGame";
 import { Spinner, TxStatus } from "./bits";
 import { Case, CaseGrid } from "./Cases";
+import { Host } from "./Host";
 
 interface Props {
   g: GameApi;
@@ -60,6 +61,13 @@ export function Lobby(p: Props) {
             winnings.
           </li>
         </ol>
+        <Host
+          say={
+            connected
+              ? "Eight cases, one banker, and he has already peeked inside yours. Ready? Press Play!"
+              : "Welcome! Pick how you play on your Profile (instant mode needs no wallet), then press Play."
+          }
+        />
         <p className="numbers">
           Coin-flip players average <b>51.66</b>. The best reader averages <b>66.07</b>.
           <span> Your decisions are worth 14.4 cUSDT a game.</span>
@@ -86,12 +94,6 @@ export function Lobby(p: Props) {
             </button>
           )}
         </div>
-        {!connected && (
-          <p className="muted-line">
-            First pick how you play on your <button className="btn-link" onClick={onSetup}>Profile</button>: instant
-            mode (no wallet) or your own wallet.
-          </p>
-        )}
         {gas.error && (
           <div className="err">
             {gas.error}{" "}
