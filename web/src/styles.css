@@ -2936,3 +2936,178 @@ body::before {
   font-family: var(--num);
   font-weight: 800;
 }
+
+/* ================================================================ illustrated casino objects */
+/* prize rails = roulette pockets: alternating red and dark wood, cream serif numerals, brass frets */
+.prizes {
+  gap: 0;
+  padding: 6px;
+  background: #3b2116;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px #7a4a2a, 0 5px 0 #0f0805;
+}
+.prize,
+.prizes-low .prize,
+.prizes-high .prize {
+  border-radius: 0;
+  min-height: 58px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 24px;
+  font-variant-numeric: lining-nums;
+  color: var(--cream);
+  box-shadow: none;
+  border: 0;
+  border-bottom: 2px solid #b07a3c;
+  justify-content: center;
+}
+.prizes .prize:nth-child(odd) {
+  background: var(--red);
+}
+.prizes .prize:nth-child(even) {
+  background: #2a1712;
+}
+.prizes .prize:first-child {
+  border-radius: 8px 8px 0 0;
+}
+.prizes .prize:last-child {
+  border-radius: 0 0 8px 8px;
+  border-bottom: 0;
+}
+.prize.prize-struck,
+.prizes .prize.prize-struck {
+  background: #1a0e0a;
+  color: rgba(244, 232, 212, 0.25);
+  border: 0;
+  border-bottom: 2px solid #5a3a22;
+  justify-content: space-between;
+}
+
+/* info boxes = playing cards: cream stock, ink text, suit marks in the corners */
+.how li,
+.host-box,
+.profile-card,
+.profile-now {
+  background: #f7efe2;
+  color: #2a1712;
+  border: 1px solid #d8c8ac;
+  border-radius: 12px;
+  box-shadow: 0 5px 0 #0f0805;
+}
+.how li b,
+.how li::before {
+  color: #b3261b;
+}
+.how li {
+  border-top: 1px solid #d8c8ac;
+  color: #4a372c;
+}
+.how li::after {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 20px;
+  line-height: 1;
+  color: #b3261b;
+  opacity: 0.85;
+}
+.how li:nth-child(1)::after {
+  content: "\2665";
+}
+.how li:nth-child(2)::after {
+  content: "\2660";
+  color: #2a1712;
+}
+.how li:nth-child(3)::after {
+  content: "\2666";
+}
+.host-box::before {
+  background: #f7efe2;
+  border-color: #d8c8ac;
+}
+.host-name {
+  color: #b3261b;
+}
+.host-line {
+  color: #2a1712;
+  font-weight: 600;
+}
+.host-box::after {
+  content: "\2663";
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  color: #2a1712;
+  font-size: 16px;
+  opacity: 0.8;
+}
+.profile-card p,
+.profile-card dt,
+.profile-now,
+.profile-card .muted-line {
+  color: #5a463a;
+}
+.profile-card h3 {
+  color: #b3261b;
+}
+.profile-card dd,
+.profile-card dd a,
+.profile-now a {
+  color: #2a1712;
+}
+.profile-card.is-active {
+  border-color: #b3261b;
+  box-shadow: 0 0 0 2px #b3261b, 0 5px 0 #0f0805;
+}
+
+/* felt surfaces with chalk table lines */
+.banker,
+.your-case {
+  background: var(--felt);
+  border: 2px solid #b07a3c;
+  box-shadow:
+    inset 0 0 0 8px var(--felt),
+    inset 0 0 0 9.5px rgba(244, 232, 212, 0.45),
+    0 6px 0 #0f0805;
+}
+
+/* buttons = casino chips: solid colour with a dashed edge ring */
+.btn-gold,
+.btn-deal,
+.btn-nodeal,
+.hero .btn-xl,
+.banker .btn-lie {
+  outline: 3px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -8px;
+  border-radius: 999px;
+}
+.btn-nodeal {
+  outline-color: rgba(42, 23, 18, 0.45);
+}
+.hero .btn-xl,
+.btn-gold {
+  outline-color: rgba(42, 23, 18, 0.4);
+}
+.banker .btn-lie {
+  background: #1f4438;
+  border: 0;
+  box-shadow: 0 4px 0 #10261f;
+  outline-color: rgba(244, 232, 212, 0.35);
+  outline-offset: -6px;
+}
+.top .btn-gold {
+  outline: none;
+}
+.banker .actions {
+  gap: 16px;
+}
+.prize.prize-struck,
+.prizes .prize.prize-struck {
+  font-size: 17px;
+  padding: 0 10px;
+}
+.prize-struck::after {
+  font-family: var(--num);
+  font-size: 9px;
+  padding: 2px 4px;
+}
