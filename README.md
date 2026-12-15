@@ -6,11 +6,11 @@ bluffs, and nobody, not us and not the chain, can see what he saw.**
 Deal or No Deal on Sepolia, built on Zama's FHEVM: the banker computes his offer from your still-encrypted case.
 Free to play; prizes are paid in confidential cUSDT (Zama's official Sepolia cUSDTMock).
 
-- Play: **https://sealed-case.pages.dev** (no wallet needed: "Play instantly"; or connect MetaMask on Sepolia)
+- Play: **https://sealed-case.pages.dev** (no wallet needed: **Instant mode** in the top bar; or connect MetaMask on Sepolia from **Profile**)
 - Contract: [`0x7A771820C3916F0945Be26847f69ed48e7EdB56A`](https://sepolia.etherscan.io/address/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) on Sepolia, source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) (full match)
 - Zama Developer Program, Season 5: Confidential Gaming
 
-![Result screen: every case open, the banker's hand per round, four green checks](web/screenshots/result.png)
+![Result screen: every case open, the banker's hand per round, your calls](web/screenshots/result.png)
 
 ## Rules in one minute
 
@@ -26,7 +26,7 @@ Prize table (public, fixed): **0.01, 1, 5, 10, 25, 50, 100, 250** cUSDT. Sum 441
 5. **Deal** (take the offer, game over) or **No deal** (open 2 more, new offer; then 1 more, last offer).
 6. At the last call: **Deal**, or **open my case** and take what is in it.
 7. The payout arrives in confidential cUSDT in the same transaction. Then every case opens for everyone, the banker's
-   calls are shown round by round, and the Verify row turns green.
+   calls are shown round by round, and the contract's audit (checked on chain) is written in the same screen.
 
 ### Why your choices matter (exact enumeration, `scripts/ev.py`)
 
@@ -45,11 +45,13 @@ choices. The averages are for games played to the end. Run `python3 scripts/ev.p
 
 ## For judges: 3 steps
 
-1. Open https://sealed-case.pages.dev and press **Play instantly (no wallet)**: the page makes a throwaway key in
-   your browser and our gas drip sends it a few cents' worth of free Sepolia ETH, so there are no popups. Or connect
-   MetaMask on **Sepolia** (a full game costs about 0.0000002 Sepolia ETH; faucet links are in the judges' box).
+1. Open https://sealed-case.pages.dev and press **Instant mode** in the top bar: the Profile page makes a throwaway
+   key in your browser (with a "Download key file" button) and our gas drip sends it a few cents' worth of free
+   Sepolia ETH, so there are no popups. Or, on the same Profile page, connect MetaMask on **Sepolia** (a full game
+   costs about 0.0000002 Sepolia ETH; faucet links are there too). Profile also shows the table's live status.
 2. Press **Play**, keep a case, open three, and answer the banker (try the Lie Detector once).
-3. At the end, watch the Verify row: four checks, each computed from on-chain data only.
+3. At the end every case opens for everyone, with the banker's hand round by round and your calls. The audit
+   transaction (`publishAudit`, linked on the result screen) is the on-chain check described under "The checks".
 
 No token setup: there is no stake. Prizes come from the table's own confidential cUSDT budget.
 
@@ -166,12 +168,14 @@ check is the timing (chip 1), the exactness of each game (chip 3), and, across g
 `start()`, or `expire()` by anyone after 24 h without a move) has its whole board opened to the public at once, pays
 nothing and releases its reserved budget at once.
 
-### The Verify row
+### The checks
 
 The contract does the maths: `publishAudit` checks Zama's decryption proof on chain, recomputes the offers and the
-expected payout with `BankerMath` and emits everything in `Audited`. The browser only compares numbers.
+expected payout with `BankerMath` and emits everything in `Audited`. The browser only compares numbers. (The app
+used to show these four checks as a row of chips; the row was removed to keep the screen clear, and the checks
+remain in `src/game/logic.ts` and `src/game/verify.ts` with their tests.)
 
-| Chip | Text in the app | What is checked | Source |
+| # | Check | What is checked | Source |
 |---|---|---|---|
 | 1 | Sealed before you chose | the `Dealt` block is earlier than your pick transaction, and the 8 case handles and 3 bluff handles it announced are exactly the ones the game holds (`handlesOf`) | events + view |
 | 2 | Your case stayed sealed | `keptReadable(id)` is false for you, read live during play (it uses `FHE.isAllowed` on every unopened case) | view |
