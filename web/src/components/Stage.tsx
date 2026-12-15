@@ -138,18 +138,43 @@ export function Play({ g }: { g: GameApi }) {
           </div>
         )}
       </div>
-      <CaseGrid>
-        {ALL.map((i) => (
-          <Case
-            key={i}
-            index={i}
-            look={look(i)}
-            value={p.seen.get(i)}
-            flipped={opened.has(i) && p.shown.has(i)}
-            onClick={canTap(i) ? () => tap(i) : undefined}
-          />
-        ))}
-      </CaseGrid>
+      <div className={`table-row${keptIdx !== null ? " has-kept" : ""}`}>
+        <div className="your-case" aria-live="polite">
+          <span className="your-case-label">Your case</span>
+          {keptIdx !== null ? (
+            <div className="your-case-slot" key={keptIdx}>
+              <Case
+                index={keptIdx}
+                look="kept"
+                flipped={false}
+                big
+                onClick={picking && !busy ? () => tap(keptIdx) : undefined}
+              />
+            </div>
+          ) : (
+            <div className="your-case-empty">Tap a case to keep it</div>
+          )}
+          {picking && keptIdx !== null && <span className="your-case-hint">Tap it again to change</span>}
+        </div>
+        <CaseGrid>
+          {ALL.map((i) =>
+            i === keptIdx ? (
+              <div key={i} className="case-gap" aria-hidden="true">
+                <span>#{i + 1}</span>
+              </div>
+            ) : (
+              <Case
+                key={i}
+                index={i}
+                look={look(i)}
+                value={p.seen.get(i)}
+                flipped={opened.has(i) && p.shown.has(i)}
+                onClick={canTap(i) ? () => tap(i) : undefined}
+              />
+            ),
+          )}
+        </CaseGrid>
+      </div>
 
       <div className="panel">
         {(picking || choosing) && (

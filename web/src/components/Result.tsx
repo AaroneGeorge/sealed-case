@@ -143,7 +143,7 @@ export function Result({ g, stats }: { g: GameApi; stats?: ReactNode }) {
                   bankerHand(a, view.roundMask).map((r) => (
                     <div key={r.round} className={`hand-row ${r.bluff ? "is-bluff" : "is-truth"}`}>
                       <b>
-                        Round {r.round}: {r.bluff ? "BLUFF" : "truth"}
+                        Round {r.round} <em className="tag">{r.bluff ? "BLUFF" : "truth"}</em>
                       </b>
                       <span>
                         called {r.call}, offered {fmt(r.offer)} ({r.pct} % of the average {(r.average / 1e6).toFixed(2)}

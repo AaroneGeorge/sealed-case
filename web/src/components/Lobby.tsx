@@ -44,23 +44,6 @@ export function Lobby(p: Props) {
           Eight sealed cases and a banker who has already looked inside yours. His offer is a tell, one time in four he
           bluffs, and nobody can see what he saw: not you, not us, not the chain.
         </p>
-        <CaseGrid>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <Case key={i} index={i} look="sealed" flipped={false} />
-          ))}
-        </CaseGrid>
-        <ol className="how">
-          <li>
-            <b>Keep one case, open three.</b> They open for your eyes only.
-          </li>
-          <li>
-            <b>The banker makes an offer.</b> High offer = he thinks your case is above average. 1 call in 4 is a bluff.
-          </li>
-          <li>
-            <b>Deal, or no deal.</b> Once a game, the Lie Detector tells you if he is bluffing, for 20 % of your
-            winnings.
-          </li>
-        </ol>
         <Host
           say={
             connected
@@ -68,10 +51,11 @@ export function Lobby(p: Props) {
               : "Welcome! Pick how you play on your Profile (instant mode needs no wallet), then press Play."
           }
         />
-        <p className="numbers">
-          Coin-flip players average <b>51.66</b>. The best reader averages <b>66.07</b>.
-          <span> Your decisions are worth 14.4 cUSDT a game.</span>
-        </p>
+        <CaseGrid>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Case key={i} index={i} look="sealed" flipped={false} />
+          ))}
+        </CaseGrid>
         <div className="actions">
           {connected ? (
             <button className="btn btn-gold btn-xl" disabled={g.busy || waiting} onClick={onPlay}>
@@ -108,6 +92,22 @@ export function Lobby(p: Props) {
           </div>
         )}
         <TxStatus tx={g.tx?.state === "error" ? g.tx : null} />
+        <p className="numbers">
+          Coin-flip players average <b>51.66</b>. The best reader averages <b>66.07</b>.
+          <span> Your decisions are worth 14.4 cUSDT a game.</span>
+        </p>
+        <ol className="how">
+          <li>
+            <b>Keep one case, open three.</b> They open for your eyes only.
+          </li>
+          <li>
+            <b>The banker makes an offer.</b> High offer = he thinks your case is above average. 1 call in 4 is a bluff.
+          </li>
+          <li>
+            <b>Deal, or no deal.</b> Once a game, the Lie Detector tells you if he is bluffing, for 20 % of your
+            winnings.
+          </li>
+        </ol>
       </div>
 
     </section>

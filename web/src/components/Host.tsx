@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 function HostFigure() {
   return (
-    <svg className="host-figure" viewBox="0 0 120 150" aria-hidden="true">
+    <svg className="host-figure" viewBox="14 14 92 112" aria-hidden="true">
       {/* spotlight */}
       <ellipse cx="60" cy="146" rx="46" ry="5" fill="rgba(0,0,0,0.45)" />
       {/* jacket */}
@@ -27,10 +27,12 @@ function HostFigure() {
       <path d="M37 52 C36 30 50 24 62 25 C78 26 86 36 83 52 C80 42 72 37 60 38 C49 38 41 43 37 52 Z" fill="#2a1a10" />
       <path d="M50 30 C58 26 70 27 77 33" stroke="#4a3020" strokeWidth="2" fill="none" />
       {/* eyebrows and eyes */}
-      <path d="M46 51 Q51 47 56 50" stroke="#2a1a10" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <path d="M64 50 Q69 46 74 50" stroke="#2a1a10" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <ellipse cx="51" cy="57" rx="2.6" ry="3" fill="#1a120c" />
-      <ellipse cx="69" cy="57" rx="2.6" ry="3" fill="#1a120c" />
+      <path d="M46 51 Q51 47 56 50" stroke="#2a1a10" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M64 50 Q69 46 74 50" stroke="#2a1a10" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <ellipse cx="51" cy="57" rx="3.4" ry="3.8" fill="#1a120c" />
+      <circle cx="52.2" cy="55.6" r="1.1" fill="#fff" />
+      <ellipse cx="69" cy="57" rx="3.4" ry="3.8" fill="#1a120c" />
+      <circle cx="70.2" cy="55.6" r="1.1" fill="#fff" />
       {/* nose and grin */}
       <path d="M60 60 Q63 67 59 69" stroke="#c98a66" strokeWidth="2" fill="none" strokeLinecap="round" />
       <path d="M48 72 Q60 83 72 72 Q60 77 48 72 Z" fill="#fff" stroke="#8a3b2a" strokeWidth="1.6" />
