@@ -309,6 +309,9 @@ export default function App() {
           </a>{" "}
           · values decrypted through Zama&apos;s decryption network
         </div>
+        <div className="foot foot-disclaimer">
+          This project is not audited, endorsed or operated by Zama. Use at your own risk.
+        </div>
       </footer>
     </div>
   );

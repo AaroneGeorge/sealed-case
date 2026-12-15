@@ -10,6 +10,8 @@ Free to play; prizes are paid in confidential cUSDT (Zama's official Sepolia cUS
 - Contract: [`0x7A771820C3916F0945Be26847f69ed48e7EdB56A`](https://sepolia.etherscan.io/address/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) on Sepolia, source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x7A771820C3916F0945Be26847f69ed48e7EdB56A) (full match)
 - Zama Developer Program, Season 5: Confidential Gaming
 
+> This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
 ![Result screen: every case open, the banker's hand per round, your calls](web/screenshots/result.png)
 
 ## Rules in one minute
