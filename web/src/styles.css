@@ -2586,3 +2586,353 @@ body {
 .stage > .panel {
   margin-top: 20px;
 }
+
+/* ================================================================ flat roulette theme: espresso, vermillion, cream, felt */
+:root {
+  --bg: #1c0f0b;
+  --panel: #2b1813;
+  --line: rgba(232, 176, 74, 0.32);
+  --text: #f4e8d4;
+  --muted: #c9b79c;
+  --gold: #e8b04a;
+  --gold2: #f3c96b;
+  --red: #e8452c;
+  --red-text: #ff8a70;
+  --felt: #2f5d4e;
+  --cream: #f4e8d4;
+  --ink: #2a1712;
+  --hard: 0 4px 0 #0f0805;
+}
+body {
+  background: radial-gradient(ellipse 90% 70% at 50% 0%, #3a2018 0%, #24130e 55%, #1c0f0b 100%);
+  background-attachment: fixed;
+}
+/* the rim of a roulette wheel across the top of the table */
+body::before {
+  content: "";
+  position: fixed;
+  left: 50%;
+  top: -1180px;
+  width: 1500px;
+  height: 1500px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: repeating-conic-gradient(#e8452c 0deg 4.86deg, #2a1712 4.86deg 9.73deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 678px, #000 680px 742px, transparent 744px);
+  mask: radial-gradient(circle, transparent 0 678px, #000 680px 742px, transparent 744px);
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+}
+.app {
+  position: relative;
+  z-index: 1;
+}
+.top,
+.bottom {
+  background: #160b08;
+  border-color: rgba(232, 176, 74, 0.25);
+  box-shadow: none;
+}
+.brand span,
+.title span {
+  color: var(--red);
+}
+.title {
+  color: var(--cream);
+  text-shadow: 0 4px 0 #0f0805;
+}
+.stage-title {
+  color: var(--cream);
+}
+.stage-head {
+  border-left-color: var(--red);
+  background: linear-gradient(90deg, rgba(232, 69, 44, 0.16), transparent 85%);
+}
+.hook,
+.numbers {
+  color: #eadcc4;
+}
+.numbers b,
+.avg b {
+  color: var(--gold2);
+}
+
+/* flat panels with hard shadows */
+.how li,
+.profile-card,
+.profile-now,
+.hand-row,
+.verdict,
+.step,
+.host-box,
+.payout {
+  background: var(--panel);
+  border: 1px solid rgba(232, 176, 74, 0.22);
+  box-shadow: var(--hard);
+}
+.how li {
+  border-top: 3px solid var(--red);
+}
+.how li b,
+.how li::before {
+  color: var(--gold2);
+}
+.host-box,
+.host-box::before {
+  background: var(--panel);
+}
+.host-frame {
+  background: var(--felt);
+  border-color: var(--gold);
+  box-shadow: var(--hard);
+}
+
+/* prize board: cream for the low half, vermillion for the high half, like the wheel's pockets */
+.prize,
+.prizes-low .prize {
+  background: var(--cream);
+  color: var(--ink);
+  border: 0;
+  box-shadow: var(--hard);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 21px;
+}
+.prizes-high .prize {
+  background: var(--red);
+  color: var(--cream);
+  border: 0;
+  box-shadow: var(--hard);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 21px;
+}
+.prize.prize-struck,
+.prizes-low .prize.prize-struck,
+.prizes-high .prize.prize-struck {
+  background: transparent;
+  color: rgba(244, 232, 212, 0.3);
+  border: 1px dashed rgba(244, 232, 212, 0.22);
+  box-shadow: none;
+}
+
+/* cases: ivory with a red band, ink numerals */
+.case-front {
+  background:
+    linear-gradient(180deg, transparent 0 62%, var(--red) 62% 72%, transparent 72%),
+    linear-gradient(180deg, #fbf3e4, #eadcc2);
+  border: 2px solid #8a6a4a;
+  box-shadow: var(--hard);
+}
+.case-handle {
+  border-color: #8a6a4a;
+}
+.case-plate,
+.hero .case-plate {
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--ink);
+}
+.case-lock {
+  color: #8a6a4a;
+}
+.case-back {
+  background: var(--felt);
+  border: 2px solid var(--gold);
+  color: var(--cream);
+  box-shadow: var(--hard);
+}
+.case-value {
+  font-family: var(--display);
+  font-weight: 800;
+}
+.case-num {
+  color: #cfe3da;
+}
+.case-kept .case-front {
+  background:
+    linear-gradient(180deg, transparent 0 62%, var(--ink) 62% 72%, transparent 72%),
+    linear-gradient(180deg, #f6d27e, #e0a83a);
+  border-color: #fff0c4;
+  box-shadow: 0 0 0 3px var(--gold2), var(--hard);
+}
+.case-kept .case-back {
+  background: #4a3410;
+}
+.case-selected .case-front {
+  box-shadow: 0 0 0 3px var(--red), var(--hard);
+}
+.case-clickable:hover .case-front {
+  box-shadow: 0 0 0 2px var(--gold2), 0 8px 0 #0f0805;
+}
+.case-gap {
+  border-color: rgba(232, 176, 74, 0.35);
+}
+
+/* your case sits on felt */
+.your-case {
+  background: var(--felt);
+  border: 2px solid var(--gold);
+  box-shadow: var(--hard);
+}
+.your-case-label {
+  color: var(--cream);
+}
+.your-case-empty {
+  color: #e6efe9;
+  border-color: rgba(244, 232, 212, 0.5);
+}
+
+/* the banker's offer on a felt card */
+.banker {
+  background: var(--felt);
+  border: 2px solid var(--gold);
+  box-shadow: 0 6px 0 #0f0805;
+}
+.banker-label {
+  color: var(--gold2);
+}
+.banker-amount {
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--cream);
+  text-shadow: 0 4px 0 #173027;
+}
+.banker-unit,
+.banker-rule,
+.banker .note {
+  color: #d7e6df;
+}
+.banker-rule {
+  border-bottom-color: rgba(244, 232, 212, 0.2);
+}
+.read-above {
+  background: #1f8a5a;
+  color: #fff;
+  border-color: #1f8a5a;
+}
+.read-below {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+
+/* flat buttons with a pressed edge */
+.btn-gold,
+.hero .btn-xl {
+  background: var(--gold);
+  color: var(--ink);
+  border: 0;
+  box-shadow: 0 5px 0 #9c6d1c;
+}
+.btn-gold:hover:not(:disabled) {
+  background: var(--gold2);
+}
+.btn-deal {
+  background: var(--red);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 5px 0 #8f2414;
+}
+.btn-deal:hover:not(:disabled) {
+  background: #f25a40;
+}
+.btn-nodeal {
+  background: var(--cream);
+  color: var(--ink);
+  border: 0;
+  box-shadow: 0 5px 0 #a8916d;
+}
+.btn-nodeal:hover:not(:disabled) {
+  background: #fff6e6;
+}
+.banker .btn-lie {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(244, 232, 212, 0.4);
+  color: var(--cream);
+}
+.banker .btn-lie small {
+  color: #d7e6df;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #0f0805;
+}
+.top .btn-gold {
+  background: transparent;
+  color: var(--gold2);
+  border: 1px solid var(--gold);
+  box-shadow: none;
+}
+.nav-link.is-on {
+  color: var(--cream);
+  background: rgba(232, 69, 44, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(232, 69, 44, 0.55);
+}
+.stamp {
+  background: var(--cream);
+}
+.stamp-bluff {
+  color: var(--red);
+  border-color: var(--red);
+}
+.stamp-truth {
+  color: #1f8a5a;
+  border-color: #1f8a5a;
+}
+@media (max-width: 900px) {
+  body::before {
+    display: none;
+  }
+}
+body::before {
+  display: none;
+}
+.prize,
+.case-plate,
+.case-value,
+.banker-amount,
+.payout-amount,
+.numbers b,
+.avg b {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.case-front {
+  background:
+    linear-gradient(180deg, transparent 0 84%, var(--red) 84% 92%, transparent 92%),
+    linear-gradient(180deg, #fbf3e4, #eadcc2);
+}
+.case-kept .case-front {
+  background:
+    linear-gradient(180deg, transparent 0 84%, var(--ink) 84% 92%, transparent 92%),
+    linear-gradient(180deg, #f6d27e, #e0a83a);
+}
+/* a quiet row of roulette pockets under the header */
+.top {
+  border-bottom: 0;
+  box-shadow: 0 6px 0 -0px transparent;
+}
+.top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--red) 0 28px, #120a07 28px 56px);
+  opacity: 0.85;
+}
+.top {
+  position: relative;
+  z-index: 3;
+}
+.prize,
+.prizes-low .prize,
+.prizes-high .prize,
+.case-value,
+.banker-amount,
+.payout-amount {
+  font-family: var(--num);
+  font-weight: 800;
+}
